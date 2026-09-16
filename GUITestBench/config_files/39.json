@@ -1,0 +1,11 @@
+{
+    "task": "Go to the Piped Music section and search for a specific artist or track.",
+    "task_id": 39,
+    "app_name": "vibeyou",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "vibeyou_3",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Pipe Music' but jump to 'Setting'.",
+    "reproduce_step": 2
+}

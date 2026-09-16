@@ -1,0 +1,11 @@
+{
+    "task": "Search for 'Phone' item and select the 'Phone-OnePlus', identify the card IDs number and return to the search list",
+    "task_id": 110,
+    "app_name": "catima",
+    "app_cate": "Payment",
+    "defect_cate": "UX",
+    "defect_id": "catima",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "After clicking back, return main page instead of search result.",
+    "reproduce_step": 4
+}

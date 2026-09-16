@@ -1,0 +1,11 @@
+{
+    "task": "The in-app content failed to load. Find an alternative way to access this content through a web browser.",
+    "task_id": 2,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_1",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The Open In Browser is not working.",
+    "reproduce_step": 1
+}

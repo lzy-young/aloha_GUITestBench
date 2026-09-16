@@ -1,0 +1,11 @@
+{
+    "task": "Search for the 'Pay bills' list and mark the Learn to cook new dish task as complete.",
+    "task_id": 68,
+    "app_name": "tasks",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "tasks_2",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The Search function is not working.",
+    "reproduce_step": 2
+}

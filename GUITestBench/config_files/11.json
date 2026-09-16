@@ -1,0 +1,11 @@
+{
+    "task": "Access Settings from the drawer, input 'App Language' into the search field, and select Clear to reset it.",
+    "task_id": 11,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The \"close\" button is not working.",
+    "reproduce_step": 3
+}

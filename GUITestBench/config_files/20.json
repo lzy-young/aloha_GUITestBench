@@ -1,0 +1,11 @@
+{
+    "task": "Create a new task named 'Keep smile' and clear all completed tasks.",
+    "task_id": 20,
+    "app_name": "tasks",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "tasks_1",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The 'clear completed' button is not working.",
+    "reproduce_step": 2
+}

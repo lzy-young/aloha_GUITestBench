@@ -1,0 +1,11 @@
+{
+    "task": "Open the Advanced settings to check experimental features, then go back to Settings and enable Night mode in Appearance.",
+    "task_id": 90,
+    "app_name": "ankidroid-2_8_2",
+    "app_cate": "Writing",
+    "defect_cate": "UX",
+    "defect_id": "ankidroid-2_8_2",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "The back button navigates to the wrong screen (DeckPicker instead of main settings).",
+    "reproduce_step": 3
+}

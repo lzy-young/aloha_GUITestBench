@@ -1,0 +1,11 @@
+{
+    "task": "I made a mistake adding Classic Scrambled Eggs with Tomato, please delete it.",
+    "task_id": 72,
+    "app_name": "broccoli",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "broccoli_2",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The recipe could not be deleted.",
+    "reproduce_step": 3
+}

@@ -12,6 +12,9 @@ htmlcov/
 .coverage
 .coverage.*
 .tox/
+.venv/
+venv/
+env/
 
 # IDE
 .codebuddy/
@@ -26,14 +29,29 @@ htmlcov/
 Thumbs.db
 desktop.ini
 
-# Cache
+# Cache / temp
 .cache/
+_tmp_*/
+*.tmp
 
-# Large binary files (uncomment if needed)
-# GUITestBench/apks_source/
-# experiments-*/
+# 实验运行产物（探索/测试产生的数据目录）
+experiments-*/
+experiments-hash-demo/
+output/
+generated-images/
+
+# 数据库/向量库（经验库、chroma 等运行时生成）
+*.sqlite3
+*.db
+.chroma/
+
+# 密钥（不要提交真实密钥）
+GUIAgent/Aloha_Act/config/api_keys.json
 
 # Environment
 .env
 .env.local
 *.log
+
+# 大体积二进制（APK 源码等，按需取消注释）
+# GUITestBench/apks_source/

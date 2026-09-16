@@ -1,0 +1,11 @@
+{
+    "task": "Collect the full card ID numbers for all Phone-related stores.",
+    "task_id": 113,
+    "app_name": "catima",
+    "app_cate": "Payment",
+    "defect_cate": "UX",
+    "defect_id": "catima",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "After clicking back, return main page instead of search result.",
+    "reproduce_step": 4
+}

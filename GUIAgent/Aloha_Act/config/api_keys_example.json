@@ -1,11 +1,11 @@
 {
-    "OPENAI_API_KEY": "sk-aVfYXqgLB4vDiO651k9RPaFg8qunj30Za5jNwoXskrSF5Xzi", 
+    "OPENAI_API_KEY": "sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", 
     "OPERATOR_OPENAI_API_KEY": "",
-    "OPENAI_BASE_URL": "https://z.apiyihe.org/v1",
-    "CLAUDE_API_KEY": "sk-aVfYXqgLB4vDiO651k9RPaFg8qunj30Za5jNwoXskrSF5Xzi",
-    "CLAUDE_BASE_URL": "https://z.apiyihe.org/v1",
-    "CLAUDE_MODEL": "claude-sonnet-4-20250514",
+    "OPENAI_BASE_URL": "https://api.openai.com/v1",
+    "CLAUDE_API_KEY": "sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "CLAUDE_BASE_URL": "https://api.claude.ai/v1",
+    "CLAUDE_MODEL": "claude-opus-4-7",
     "LOCAL_CUA_MODEL_URL": "http://127.0.0.1:8000",
-    "LOCAL_CUA_MODEL_NAME": "GUI-Owl-1.5-8B-Instruct"
+    "LOCAL_CUA_MODEL_NAME": "UI-TARS-1.5-7B"
 }
 

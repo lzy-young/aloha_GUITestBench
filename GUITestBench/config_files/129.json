@@ -1,0 +1,11 @@
+{
+    "task": "Open the Help page to see how to show tracks on a map, then go back and open Settings to configure the app.",
+    "task_id": 129,
+    "app_name": "opentracks-3_7_3",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-3_7_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "No feedback or action occurs after user interaction with the links.",
+    "reproduce_step": 4
+}

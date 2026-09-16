@@ -1,0 +1,11 @@
+{
+    "task": "Open the navigation drawer, select About The App, then click the demo recipe link for hummus.",
+    "task_id": 23,
+    "app_name": "broccoli",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "broccoli_1",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The 'demo recipe' button is not working.",
+    "reproduce_step": 3
+}

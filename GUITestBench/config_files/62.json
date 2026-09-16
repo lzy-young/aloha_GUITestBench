@@ -1,0 +1,11 @@
+{
+    "task": "Click Search, type 'Pay Bills', then press Enter to start the search.",
+    "task_id": 62,
+    "app_name": "tasks",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "tasks_2",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The Search function is not working.",
+    "reproduce_step": 2
+}

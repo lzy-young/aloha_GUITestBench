@@ -1,0 +1,11 @@
+{
+    "task": "Go to the app's About page and open its website to access the donation page for supporting the developers.",
+    "task_id": 8,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_2",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The button \"View on Website\" is not working.",
+    "reproduce_step": 3
+}

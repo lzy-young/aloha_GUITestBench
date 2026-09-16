@@ -1,0 +1,11 @@
+{
+    "task": "Navigate to About & FAQ and open the NewPipe website to read the contribution guidelines.",
+    "task_id": 7,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_2",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The button \"View on Website\" is not working.",
+    "reproduce_step": 3
+}

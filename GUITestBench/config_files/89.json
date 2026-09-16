@@ -1,0 +1,11 @@
+{
+    "task": "Go to AnkiDroid settings to check my account status, then return to the Settings menu and explore the Reviewing options.",
+    "task_id": 89,
+    "app_name": "ankidroid-2_8_2",
+    "app_cate": "Writing",
+    "defect_cate": "UX",
+    "defect_id": "ankidroid-2_8_2",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "The back button navigates to the wrong screen (DeckPicker instead of main settings).",
+    "reproduce_step": 3
+}

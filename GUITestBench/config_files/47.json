@@ -1,0 +1,11 @@
+{
+    "task": "Go to the settings page and test the connection to the new music server to ensure playback works.",
+    "task_id": 47,
+    "app_name": "vibeyou",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "vibeyou_2",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Networking' but jump to 'Backup'",
+    "reproduce_step": 3
+}

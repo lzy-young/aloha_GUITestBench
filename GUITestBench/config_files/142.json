@@ -1,0 +1,11 @@
+{
+    "task": "Open the map menu to add a waypoint manually, input 37.77 for latitude and -122.41 for longitude, and tap save.",
+    "task_id": 142,
+    "app_name": "owntracks",
+    "app_cate": "Development,Navigation",
+    "defect_cate": "UI",
+    "defect_id": "owntracks",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The app does not allow negative numbers in the longitude field, which is an unexpected limitation.",
+    "reproduce_step": 6
+}

@@ -1,0 +1,11 @@
+{
+    "task": "Find which fitness center has the earliest expiry date among all gym membership cards.",
+    "task_id": 112,
+    "app_name": "catima",
+    "app_cate": "Payment",
+    "defect_cate": "UX",
+    "defect_id": "catima",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "After clicking back, return main page instead of search result.",
+    "reproduce_step": 4
+}

@@ -1,0 +1,11 @@
+{
+    "task": "Create a dummy card, snap a picture through camera, and try to perform a crop action on it.",
+    "task_id": 102,
+    "app_name": "ankidroid-2_14",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "ankidroid-2_14",
+    "defect_type": "Operation No Response",
+    "defect_desc": "Cropping the image does not response in a cropped image.",
+    "reproduce_step": 8
+}

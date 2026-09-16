@@ -1,0 +1,11 @@
+{
+    "task": "Go to Help, start the bug reporting process, cancel the action, and then attempt to click 'Report a bug' a second time.",
+    "task_id": 95,
+    "app_name": "ankidroid-2_15",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "ankidroid-2_15",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The app does not allow re-submitting the report after cancellation, which indicates a lack of expected feedback or action following user interaction.",
+    "reproduce_step": 6
+}

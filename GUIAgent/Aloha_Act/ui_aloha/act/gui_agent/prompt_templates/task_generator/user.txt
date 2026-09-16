@@ -1,0 +1,100 @@
+Current screen has the following testable UI elements:
+{{ candidates_text }}
+
+{% if state_summary and state_summary.page_pattern %}
+Current state summary (from observation):
+  page_pattern: {{ state_summary.page_pattern }}
+  description: {{ state_summary.description }}
+{% endif %}
+
+{% if references %}
+=== REFERENCE EXPERIENCES (from similar states in experience DB) ===
+{% for r in references %}
+State: {{ r.page_pattern }} (similarity={{ r.similarity | round(3) }})
+{% for e in r.experiences %}  - strategy: {{ e.strategy_type }} ({{ e.target_widget }})
+    reference_path: {{ e.reference_path | join(" -> ") }}
+{% endfor %}{% endfor %}
+{% endif %}
+
+Generate test_tasks (two kinds):
+
+1. Experience-based tasks:
+   - If a reference experience has a matching strategy_type/target_widget, REUSE its reference_path as the procedure.
+   - Generate test tasks for widgets/strategies covered by references.
+
+2. Bug-oriented tasks (exploratory testing)
+
+Generate additional exploratory test tasks that maximize the probability of exposing software defects.
+
+Think like an experienced software tester:
+- First infer what kinds of failures are likely on this screen.
+- Then design actions specifically to trigger those failures.
+
+Common bug categories include:
+
+1. State inconsistency
+   Examples:
+   - duplicate submission
+   - stale page state
+   - lost session
+   - partial updates
+   - unfinished workflows
+
+2. Crash or exception
+   Examples:
+   - invalid input
+   - unexpected navigation
+   - unsupported interaction sequence
+
+3. Concurrency and race conditions
+   Examples:
+   - rapid repeated clicks
+   - multiple submissions
+   - repeated navigation
+
+4. Data integrity issues
+   Examples:
+   - data loss
+   - duplicated records
+   - inconsistent display
+
+5. Navigation issues
+   Examples:
+   - broken back navigation
+   - returning to obsolete pages
+   - invalid page transitions
+
+6. Permission or identity issues
+   Examples:
+   - account switching
+   - expired session
+   - unauthorized operations
+
+7. Recovery failures
+   Examples:
+   - interruption recovery
+   - resume after backgrounding
+   - retry after failure
+
+When generating exploratory tasks, prioritize the following trigger patterns:
+
+- boundary_input
+- invalid_input
+- repeated_action
+- rapid_tap
+- back_and_return
+- interrupt_flow
+- account_switch
+- retry_after_failure
+- cancel_and_resume
+- enter_exit_repeatedly
+- submit_then_back
+- loading_interruption
+
+Infer which trigger patterns are most relevant to the current screen and visible widgets.
+
+Avoid generic tasks that do not target a realistic failure mode.
+
+Each task: {method, target_widget, description, procedure}.
+
+Output ONLY a JSON object: {"test_tasks": [{...}, ...]}

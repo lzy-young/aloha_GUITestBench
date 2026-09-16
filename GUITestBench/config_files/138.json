@@ -1,0 +1,11 @@
+{
+    "task": "Please create the waypoint for Liverpool. The latitude is 53.4106 and longitude is -2.97794.",
+    "task_id": 138,
+    "app_name": "owntracks",
+    "app_cate": "Development,Navigation",
+    "defect_cate": "UI",
+    "defect_id": "owntracks",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The app does not allow negative numbers in the longitude field, which is an unexpected limitation.",
+    "reproduce_step": 6
+}

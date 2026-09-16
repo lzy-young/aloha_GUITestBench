@@ -1,0 +1,11 @@
+{
+    "task": "Open the navigation drawer, go to Settings, then select Backup And Restore to back up or restore your song list.",
+    "task_id": 41,
+    "app_name": "vibeyou",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "vibeyou_1",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Backup' but jump to 'Networking'",
+    "reproduce_step": 3
+}

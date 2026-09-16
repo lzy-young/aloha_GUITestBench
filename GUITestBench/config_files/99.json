@@ -1,0 +1,11 @@
+{
+    "task": "Create a new flashcard, attach an image from the camera, and attempt to crop it.",
+    "task_id": 99,
+    "app_name": "ankidroid-2_14",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "ankidroid-2_14",
+    "defect_type": "Operation No Response",
+    "defect_desc": "Cropping the image does not response in a cropped image.",
+    "reproduce_step": 8
+}

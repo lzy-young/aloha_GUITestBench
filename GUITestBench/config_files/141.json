@@ -1,0 +1,11 @@
+{
+    "task": "Set up a new waypoint for 'Home', manually type in 38.90 for latitude and -77.03 for longitude, and try to save the location.",
+    "task_id": 141,
+    "app_name": "owntracks",
+    "app_cate": "Development,Navigation",
+    "defect_cate": "UI",
+    "defect_id": "owntracks",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The app does not allow negative numbers in the longitude field, which is an unexpected limitation.",
+    "reproduce_step": 6
+}

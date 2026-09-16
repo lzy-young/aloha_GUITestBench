@@ -1,0 +1,11 @@
+{
+    "task": "Tap the 'OPEN IN BROWSER' button to view the item in a web browser.",
+    "task_id": 0,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_1",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The Open In Browser is not working.",
+    "reproduce_step": 1
+}

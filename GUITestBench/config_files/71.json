@@ -1,0 +1,11 @@
+{
+    "task": "Delete the Black Sesame Soup recipe from my collection.",
+    "task_id": 71,
+    "app_name": "broccoli",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "broccoli_2",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The recipe could not be deleted.",
+    "reproduce_step": 3
+}

@@ -1,0 +1,11 @@
+{
+    "task": "Go to the settings page and update the track default name so it includes the date and activity type.",
+    "task_id": 52,
+    "app_name": "opentracks-03",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-03_1",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Default Units and Activity Setting' but jump to 'UI interface'",
+    "reproduce_step": 2
+}

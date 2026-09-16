@@ -1,0 +1,3 @@
+Merge the following testing experiences into GUI states. Experiences describing the same screen/page must be grouped into the same state.
+
+{{ experiences_json }}

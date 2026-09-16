@@ -20,17 +20,21 @@ class BugDetector:
         model: str,
         max_tokens: int = 1024,
         api_keys: dict | None = None,
+        timeout: int | None = None,
     ):
         self.model = model
         self.max_tokens = max_tokens
         self.api_keys = api_keys or {}
+        self.timeout = timeout
         self.logger = LoggerUtils(component_name="bug_detector")
 
     @staticmethod
     def check_hit(position: list, ui_elements: list) -> tuple:
         """Return (hit: bool, element_name: str).
 
-        hit=True if tap landed on a valid UI element, False if empty space.
+        hit=True if tap landed on a valid, interactive UI element.
+        hit=False if tap missed (empty space) OR hit a non-clickable element
+        (e.g., decorative TextView that shouldn't respond — not a bug).
         element_name is the text/description of the element hit.
         """
         if not position or len(position) < 2:
@@ -46,6 +50,12 @@ class BugDetector:
             ey2 = getattr(inner, 'y2', 0) or (hasattr(inner, 'bbox_pixels') and inner.bbox_pixels.y_max) or 0
             if ex1 <= x <= ex2 and ey1 <= y <= ey2:
                 name = (inner.text or inner.content_description or getattr(inner, 'class_name', '') or "")
+                # 点到不可交互元素 (clickable=false) → 不是 bug, 元素本就不该响应
+                is_clickable = getattr(inner, 'is_clickable', None)
+                if is_clickable is None:
+                    is_clickable = getattr(inner, 'clickable', True)
+                if not is_clickable:
+                    return False, f"non-clickable: {name}"
                 return True, name
         return False, "empty space"
 
@@ -63,11 +73,11 @@ class BugDetector:
         roidiff_progress: str = "uncertain",
         roidiff_score: float = 0.0,
     ) -> Dict[str, str]:
-        """Analyze action failure.
+        """Analyze if the AFTER screen shows a GUI defect.
 
         First checks if the tap hit a valid UI element.
         If miss → returns operation_error.
-        If hit → calls LLM to classify as GUI_BUG or agent_error.
+        If hit → calls LLM to determine is_bug (true/false) + bug_type.
 
         Args:
             after_ui_text: UI element text from accessibility tree (AFTER screenshot).
@@ -76,70 +86,68 @@ class BugDetector:
             roidiff_score: ROIDiff pixel diff score (0.0-1.0).
 
         Returns:
-            {"failure_type": str, "bug_description": str, "confidence": float}
-            failure_type: "operation_error" | "GUI_BUG" | "agent_error"
+            {"is_bug": bool, "bug_type": str, "bug_description": str, "confidence": float}
+            bug_type: "" | "ONR" | "UTR" | "NLE"
         """
-        # Step 1: check_hit — deterministic (empty space = fast path)
+        # Step 1: check_hit — deterministic (empty space / non-clickable = fast path)
         if tap_position and ui_elements is not None:
             hit_ok, hit_name = self.check_hit(tap_position, ui_elements)
             if not hit_ok:
-                return {"failure_type": "operation_error",
-                        "bug_description": "Tap landed on empty space",
+                return {"is_bug": False,
+                        "bug_type": "",
+                        "bug_description": f"Tap did not hit an interactive element: {hit_name}",
+                        "bug_summary": f"Not a bug: {hit_name}",
                         "confidence": 1.0}
             if hit_name:
                 prev_action = f"{prev_action} | Reached element: '{hit_name}'"
 
-        # Step 2: LLM analysis — is this a real GUI bug or an executor error?
+        # Step 2: LLM analysis — does the AFTER screen show a GUI defect?
         system_prompt = (
-            "You are a GUI Defect Verification Expert in a test benchmark. "
+            "You are a GUI Defect Detector in a test benchmark. "
             "You are given TWO screenshots (BEFORE and AFTER an action was executed) "
             "plus UI element text from the accessibility tree.\n"
             "The BEFORE screenshot has a RED CIRCLE marker showing where the agent tapped.\n\n"
-            "Your task: determine whether the agent encountered a real GUI defect, "
-            "or whether the action's failure is due to an execution error by the agent.\n\n"
+            "Your task: determine whether the AFTER screen shows any sign of a GUI defect. "
+            "You do NOT need to judge whether the agent operated correctly — focus only on "
+            "whether the app's response (or lack of response) exhibits defective behavior.\n\n"
             "=== VERIFICATION CHECKLIST ===\n"
             "You MUST explicitly verify each of the following:\n\n"
-            "1. Target Check: Did the agent tap the CORRECT UI element?\n"
-            "   - Compare the red circle location with what 'Previous action' describes.\n"
-            "   - If it hit a different element (e.g., tapped 'Edit' instead of 'Delete') → EXECUTOR_ERROR.\n\n"
-            "2. Response Check: Did the app actually respond to the tap?\n"
-            "   - If BEFORE and AFTER screenshots are identical (no pixel change, no UI text change) → the app did NOT respond. This could be GUI_BUG (the element is broken) OR EXECUTOR_ERROR (the element was not interactive).\n"
-            "   - If the screen changed → the app DID respond. Go to step 3.\n\n"
-            "3. Result Check: Does the AFTER screen match the Expected Outcome?\n"
-            "   - Extract key nouns from Expected Outcome and verify against AFTER UI elements.\n"
-            "   - If AFTER screen shows clearly WRONG behavior (wrong page, error dialog, incorrect data) that matches a defect pattern → GUI_BUG.\n"
-            "   - If AFTER screen changed but the result is reasonable / expected → EXECUTOR_ERROR (the action didn't fail, the expectation was wrong).\n"
-            "   - If the app navigated to a TOTALLY UNRELATED page → GUI_BUG (likely a navigation defect).\n\n"
-            "=== FINAL VERDICT ===\n"
-            "- **GUI_BUG**: The app exhibited defective behavior (wrong response, crash, unresponsive element, navigation error, unexpected content). This is a REAL defect in the app.\n"
-            "- **EXECUTOR_ERROR**: The failure is due to the agent (tapped wrong element, bad timing, invalid expectation). NOT a real app defect.\n\n"
-            "=== BUG TYPE (only when GUI_BUG) ===\n"
-            "Classify the defect into one of these categories:\n"
+            "1. Response Check: Did the app actually respond to the tap?\n"
+            "   - If BEFORE and AFTER screenshots are identical (no pixel change, no UI text change) → the app did NOT respond. This is likely a bug (the element is broken/non-functional).\n"
+            "   - If the screen changed → the app DID respond. Go to step 2.\n\n"
+            "2. Result Check: Does the AFTER screen show abnormal behavior?\n"
+            "   - Crash dialog / ANR / force close popup → bug.\n"
+            "   - Error toast or error message → bug.\n"
+            "   - Blank/empty screen that should have content → bug.\n"
+            "   - Wrong page / unexpected navigation (unrelated to the action) → bug.\n"
+            "   - Incorrect data or corrupted display → bug.\n"
+            "   - If AFTER screen changed and the result is reasonable / normal → not a bug.\n\n"
+            "=== BUG TYPE ===\n"
+            "When is_bug is true, classify the defect into one of these categories:\n"
             "- **ONR** (Object Not Responding): The app did NOT react at all (no screen change, no UI text change).\n"
             "- **UTR** (Unexpected Text Response): The app responded but showed wrong/unexpected content on the same or related page.\n"
             "- **NLE** (Navigation to Lost/Erroneous screen): The app navigated to a completely unrelated page.\n"
-            "If agent_error, set bug_type to an empty string.\n\n"
+            "When is_bug is false, set bug_type to empty string.\n\n"
             "=== IMPORTANT NOTES ===\n"
-            "1. Be Strict: Do not assume the app has a bug just because the action failed. First rule out agent error.\n"
-            "2. Action Matters: If the red circle landed on a WRONG element (not what the action described), it is EXECUTOR_ERROR regardless of what the app did.\n"
-            "3. Pixel Change Detection alone is NOT enough to classify as GUI_BUG. Screen changing could mean the agent navigated to a valid but wrong page — that is still EXECUTOR_ERROR.\n\n"
+            "1. Focus on the APP's behavior, not the agent's. Whether the agent tapped the right element is not your concern.\n"
+            "2. Pixel change alone is NOT enough to classify as bug. Screen changing to a valid page is normal, not a defect.\n"
+            "3. Be objective: only report a bug when there is clear evidence of defective behavior (crash, error, no response, wrong content).\n\n"
             "In 'bug_description', state your checklist reasoning:\n"
-            "- Target: [correct/wrong, element name]\n"
             "- Response: [changed/unchanged]\n"
-            "- Result: [matches expectation / wrong behavior / unrelated page]\n"
-            "- Type: [ONR / UTR / NLE] (bug category, empty if agent_error)\n"
+            "- Result: [normal / crash / error / wrong page / no response / corrupted data]\n"
+            "- Type: [ONR / UTR / NLE] (bug category, empty if not bug)\n"
             "- Verdict explanation\n\n"
-            "In 'bug_summary', provide a concise, human-readable description of the defect:\n"
-            "- If GUI_BUG: Describe WHAT went wrong in 1-2 sentences (e.g., 'Tapped the Delete button but the recipe was not removed — the delete function does not work')\n"
-            "- If agent_error: Keep it brief (e.g., 'Agent tapped Edit instead of Delete')"
+            "In 'bug_summary', provide a concise description:\n"
+            "- If bug: Describe WHAT went wrong in 1-2 sentences (e.g., 'Tapped the Delete button but the recipe was not removed — the delete function does not work')\n"
+            "- If not bug: Briefly state the app behaved normally (e.g., 'App navigated to the recipe detail page as expected')"
         )
 
         output_format = """
         {
-            "failure_type": "GUI_BUG" | "agent_error",
+            "is_bug": true | false,
             "bug_type": "ONR" | "UTR" | "NLE" | "",
-            "bug_description": "Target: [...]; Response: [...]; Result: [...]; Type: [...]; Verdict: ...",
-            "bug_summary": "One concise sentence describing the bug or agent error",
+            "bug_description": "Response: [...]; Result: [...]; Type: [...]; Verdict: ...",
+            "bug_summary": "One concise sentence describing the bug or normal behavior",
             "confidence": 0.0-1.0
         }
 """
@@ -186,7 +194,7 @@ class BugDetector:
             f"{roidiff_hint}"
             f"{ui_text_hint}"
             "Analyze the TWO screenshots (BEFORE with red circle, AFTER result) "
-            "using the verification checklist above. Determine if this is a GUI_BUG or agent_error."
+            "using the verification checklist above. Determine if the AFTER screen shows a GUI defect."
             f"Output JSON: {output_format}"
         )
         user_messages = [
@@ -209,6 +217,7 @@ class BugDetector:
             api_keys=self.api_keys,
             response_format={"type": "json_object"},
             use_thinking=True,
+            timeout=self.timeout,
         )
         self.logger.log_text(response, "bug_detector_response.log", ".cache")
 
@@ -218,24 +227,21 @@ class BugDetector:
             if not isinstance(parsed, dict):
                 raise ValueError("Not a JSON object")
         except Exception:
-            parsed = {"failure_type": "agent_error",
+            parsed = {"is_bug": False,
                       "bug_type": "",
                       "bug_description": "Failed to parse bug analysis",
                       "bug_summary": "Failed to parse bug analysis",
                       "confidence": 0.0}
 
-        # Step 3: Code-level override — ROIDiff no_change + GUI_BUG is contradictory
-        failure_type = parsed.get("failure_type", "agent_error")
-        if roidiff_progress == "no_change" and failure_type == "GUI_BUG":
-            print(f"[BugDetector Override] ROIDiff=no_change but LLM said GUI_BUG → overriding to agent_error")
-            parsed["failure_type"] = "agent_error"
-            parsed["bug_description"] = (
-                f"[Override: no pixel change → likely executor error] "
-                f"{parsed.get('bug_description', '')}"
-            )
+        # Step 3: Code-level override — ROIDiff no_change + is_bug is contradictory
+        is_bug = parsed.get("is_bug", False)
+        if roidiff_progress == "no_change" and is_bug:
+            # 像素没变但 LLM 说有 bug → 可能是 ONR (无响应), 保留 is_bug=True
+            # 不再 override 成 agent_error, 因为 ONR 本身就是合法 bug 类型
+            pass
 
         return {
-            "failure_type": parsed.get("failure_type", "agent_error"),
+            "is_bug": parsed.get("is_bug", False),
             "bug_type": parsed.get("bug_type", ""),
             "bug_description": parsed.get("bug_description", ""),
             "bug_summary": parsed.get("bug_summary", ""),

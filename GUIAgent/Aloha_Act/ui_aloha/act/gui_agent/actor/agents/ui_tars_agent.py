@@ -12,7 +12,9 @@ class UITarsAgent:
         timeout_sec=120,
         logger=None,
         width=2560,
-        height=1600
+        height=1600,
+        openai_api_key: str = None,
+        openai_base_url: str = None,
     ):
         self.local_cua_model_url = (local_cua_model_url or "http://localhost:8000").rstrip("/")
         self.model_name = model_name
@@ -20,6 +22,14 @@ class UITarsAgent:
         self.logger = logger
         self.width=width
         self.height=height
+        # 云端 API 模式 (OpenAI 兼容)
+        self._openai_client = None
+        if openai_api_key:
+            from openai import OpenAI
+            kwargs = {"api_key": openai_api_key}
+            if openai_base_url:
+                kwargs["base_url"] = openai_base_url.rstrip("/")
+            self._openai_client = OpenAI(**kwargs)
     
     def _get_image_dimensions(self, image_path):
         from PIL import Image
@@ -141,6 +151,19 @@ class UITarsAgent:
             return False
 
     def _request_action_text(self, payload: dict) -> str:
+        # 云端 API 模式: 用 OpenAI client
+        if self._openai_client is not None:
+            response = self._openai_client.chat.completions.create(
+                model=self.model_name,
+                messages=payload["messages"],
+                max_tokens=payload.get("max_tokens", 256),
+                temperature=payload.get("temperature", 0.0),
+                response_format=payload.get("response_format"),
+            )
+            content = response.choices[0].message.content
+            return (content or "").strip()
+
+        # 本地 vllm 模式: 用 requests
         response = requests.post(
             self._chat_completion_url(),
             headers={"Content-Type": "application/json"},

@@ -1,0 +1,11 @@
+{
+    "task": "Look at the Help section to learn about markers, then return and create a new marker on my current track.",
+    "task_id": 130,
+    "app_name": "opentracks-3_7_3",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-3_7_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "No feedback or action occurs after user interaction with the links.",
+    "reproduce_step": 4
+}

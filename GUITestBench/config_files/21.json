@@ -1,0 +1,11 @@
+{
+    "task": "Swipe down and find 'Contact supplier', mark it as incomplete, go back and clear the completed content.",
+    "task_id": 21,
+    "app_name": "tasks",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "tasks_1",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The 'clear completed' button is not working.",
+    "reproduce_step": 2
+}

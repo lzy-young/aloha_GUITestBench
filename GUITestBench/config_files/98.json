@@ -1,0 +1,11 @@
+{
+    "task": "Tap the add button at the bottom right to create a new note, attach multimedia to the front, add an image using the camera, capture and confirm the photo, then crop it.",
+    "task_id": 98,
+    "app_name": "ankidroid-2_14",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "ankidroid-2_14",
+    "defect_type": "Operation No Response",
+    "defect_desc": "Cropping the image does not response in a cropped image.",
+    "reproduce_step": 8
+}

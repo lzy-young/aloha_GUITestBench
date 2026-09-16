@@ -1,0 +1,11 @@
+{
+    "task": "Check the FAQ in Help about how data is recorded, then navigate back to view my track statistics.",
+    "task_id": 131,
+    "app_name": "opentracks-3_7_3",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-3_7_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "No feedback or action occurs after user interaction with the links.",
+    "reproduce_step": 4
+}

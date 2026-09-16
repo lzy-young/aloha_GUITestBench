@@ -1,0 +1,11 @@
+{
+    "task": "Please Go to the About page and open the FAQ section on the NewPipe website for troubleshooting help.",
+    "task_id": 6,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_2",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The button \"View on Website\" is not working.",
+    "reproduce_step": 3
+}

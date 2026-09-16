@@ -1,0 +1,11 @@
+{
+    "task": "Search for 'Pay bills' and then open the Update resume task to view or edit its details.",
+    "task_id": 66,
+    "app_name": "tasks",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "tasks_2",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The Search function is not working.",
+    "reproduce_step": 2
+}

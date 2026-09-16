@@ -1,0 +1,11 @@
+{
+    "task": "Search for 'Shanghai, Xuhui Area'",
+    "task_id": 81,
+    "app_name": "faketraveler",
+    "app_cate": "Development,Navigation",
+    "defect_cate": "UI",
+    "defect_id": "faketraveler",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The GPS location alaways at Beijing.",
+    "reproduce_step": 2
+}

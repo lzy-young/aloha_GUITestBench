@@ -1,0 +1,11 @@
+{
+    "task": "Check my bookmarked playlists from the menu and sort them by name or by date added.",
+    "task_id": 36,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_4",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click 'Bookmarked Playlists' but navigate to the 'Subscriptions' page.",
+    "reproduce_step": 2
+}

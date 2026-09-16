@@ -1,0 +1,11 @@
+{
+    "task": "Open More Options, then select Clear Completed to remove all finished tasks from the list.",
+    "task_id": 17,
+    "app_name": "tasks",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "tasks_1",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The 'clear completed' button is not working.",
+    "reproduce_step": 2
+}

@@ -1,0 +1,11 @@
+{
+    "task": "I've already learnt a new dish, please marked this task as done and clear all completed tasks.",
+    "task_id": 19,
+    "app_name": "tasks",
+    "app_cate": "Writing",
+    "defect_cate": "UI",
+    "defect_id": "tasks_1",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The 'clear completed' button is not working.",
+    "reproduce_step": 2
+}

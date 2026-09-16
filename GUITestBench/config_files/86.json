@@ -1,0 +1,11 @@
+{
+    "task": "Go to Settings, check the Language option in AnkiDroid settings, then go back and change the theme in Appearance settings.",
+    "task_id": 86,
+    "app_name": "ankidroid-2_8_2",
+    "app_cate": "Writing",
+    "defect_cate": "UX",
+    "defect_id": "ankidroid-2_8_2",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "The back button navigates to the wrong screen (DeckPicker instead of main settings).",
+    "reproduce_step": 3
+}

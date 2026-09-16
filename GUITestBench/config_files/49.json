@@ -1,0 +1,11 @@
+{
+    "task": "Open Settings, then select Default Units and Activity to adjust your measurement units, default activity type, and track name.",
+    "task_id": 49,
+    "app_name": "opentracks-03",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-03_1",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Default Units and Activity Setting' but jump to 'UI interface'",
+    "reproduce_step": 2
+}

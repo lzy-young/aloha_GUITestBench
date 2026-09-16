@@ -1,0 +1,11 @@
+{
+    "task": "Create a note named 'Meeting' with content 'Discuss project timeline', then create another note named 'Todo' with content 'Buy groceries'.",
+    "task_id": 124,
+    "app_name": "markor",
+    "app_cate": "Editing",
+    "defect_cate": "UX",
+    "defect_id": "markor",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The save button does not save the note as expected, and auto-save also fails to save the content in some cases.",
+    "reproduce_step": 6
+}

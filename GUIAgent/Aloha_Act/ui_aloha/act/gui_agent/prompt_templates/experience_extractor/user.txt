@@ -1,0 +1,3 @@
+Extract a reusable testing experience from this trace:
+
+{{ trace_json }}

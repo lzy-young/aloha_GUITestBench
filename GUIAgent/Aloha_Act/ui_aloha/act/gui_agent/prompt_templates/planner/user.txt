@@ -3,18 +3,20 @@ Task: {{ task }}
 Output Format:
 ```json
 {
-    "Observation": str,
-    "Reasoning": str,
+    "Reflection": str,                          # NEW: self-assess previous step result
+    "Observation": str,                         # current UI state description
+    "Reasoning": str,                           # logic derived from reflection + observation
     "Current Step": int,
     "Current Step Explanation": str,
     "Action": str,
-    "Expectation": str   
+    "Expectation": str
 }
 ```
 
 One Output Example:
 ```json
 {
+    "Reflection": "(no previous step — this is the first action)",
     "Observation": "The screenshot shows the app home screen with a search bar at the top and a list of items below.",
     "Reasoning": "The task requires finding a specific item, so I need to tap the search bar to focus it.",
     "Current Step": 2,
@@ -49,19 +51,32 @@ Current Subtask (detected by Observer):
 {% endif %}
 
 UI Elements on Screen (from accessibility tree):
-{{ ui_text }}
-
-Observed UI Summary:
-{{ observation_hint }}.
-
-Observer Progress Status:
-{{ progress }}.
-
-Observer Changed Elements:
-{{ changed_elements }}.
+{{ ui_text }}.
 
 Action History (last {{ max_history_length }} steps) for current task execution:
 {{ action_history_str }}.
+
+{% if prev_action_str %}
+=== PREVIOUS STEP REFLECTION (inlined reflect into planner, self-reflect) ===
+Previous action you took: {{ prev_action_str }}
+{% if prev_reasoning %}
+Reflection hint from last step: {{ prev_reasoning }}
+{% endif %}
+The "previous screenshot" (image #1) shows the screen BEFORE the previous action.
+The "current screenshot" (image #2) shows the screen AFTER the previous action.
+Compare them yourself: did the previous action succeed? Did the UI change as expected?
+If the previous action FAILED (no change, wrong element, error dialog, etc.):
+  - Try a DIFFERENT approach in your next Action
+  - Do NOT repeat the same action
+If the previous action SUCCEEDED (UI changed as expected):
+  - Proceed with the next logical step toward the task
+=== END REFLECTION ===
+{% else %}
+=== NO PREVIOUS STEP (this is the first action) ===
+There is no previous screenshot or previous action. Skip reflection entirely.
+Set "Reflection": "N/A (first step)" and proceed directly to reasoning and decision.
+=== END NO PREVIOUS STEP ===
+{% endif %}
 
 **IMPORTANT NOTES:**
 0. **Your Action MUST directly complete the Current Subtask below.** Each call should produce exactly one step toward finishing the current subtask. Only move to the next subtask when the current one is clearly done.
@@ -72,12 +87,15 @@ Action History (last {{ max_history_length }} steps) for current task execution:
    **IMPORTANT: Before any TYPE/INPUT action, you MUST first click to focus the target text field.** If the input field is not already focused (cursor blinking), your Action must include a click step first. For example:
    - ✅ "Click into the search bar to focus it, then type 'Google Chrome'"
    - ❌ "Type 'Google Chrome' into the search bar" (no focus step)
- Carefully determine the current step by comparing subtask, observation, action history with the Guidance Trajectory (e.g., if the last action of step n failed, you remain on step n, else move to step n+1). Only skip the steps (e.g., move to step n+2) if you are very sure the intermediate steps are completed.
-5. Use Observer Progress Status to decide next action: if "no_change" or "regression", try a different approach, else go ahead.
-6. **CRITICAL: Trust the Observer's UI analysis over your own visual interpretation.** The Observer has already analyzed the screenshot using both pixel-diff and semantic understanding. Its "Observed UI Summary" is the authoritative description of the current screen state. For example:
-   - If Observer says "Developer mode is enabled and 'Load unpacked' is visible", do NOT try to toggle Developer mode again — proceed directly to click "Load unpacked".
-   - If Observer says "a dialog is open and ready", do NOT try to re-open it.
-   - Your own visual reading of the screenshot may be incomplete; rely on the Observer's structured analysis instead.
-7. **[FORCED INSTRUCTION OVERRIDES ALL]:** If the "Observed UI Summary" contains a [FORCED INSTRUCTION - YOU MUST FOLLOW THIS EXACTLY] section, that instruction is a MANDATORY command. It overrides your own visual analysis, the subtask plan, and your own reasoning. You MUST set your Action field to directly execute the forced instruction. Do NOT output a different action even if the screenshot or subtask plan suggests something else.
-8. When the task is completed, set "Action": null.
+5. **★ REFLECTION FIELD (REQUIRED):** Always fill the "Reflection" field. Your logic chain is: **REFLECT → DECIDE** (reflect first, then decide the next action).
+   - **If no previous action / no previous screenshot** (first step, or data not provided): set `"Reflection": "N/A (first step)"` and skip reflection entirely. Go directly to reasoning and decision.
+   - **If previous action / previous screenshot is provided**: compare the two screenshots and state explicitly:
+     - `"Previous action SUCCEEDED — UI changed as expected because [evidence]"`
+     - OR `"Previous action FAILED — UI did not change / wrong element / error dialog appeared because [evidence]"`
+   - Your "Reasoning" and "Action" fields MUST be consistent with this reflection.
+6. **Trust your own visual interpretation of the current screenshot.** You are now the sole observer (the external Observer LLM was removed). Look at the image yourself and describe what you see in the "Observation" field.
+7. **[FORCED INSTRUCTION OVERRIDES ALL]:** If the task description or a previous reflection hint contains a [FORCED INSTRUCTION - YOU MUST FOLLOW THIS EXACTLY] section, that instruction is a MANDATORY command. It overrides your own visual analysis, the subtask plan, and your own reasoning. You MUST set your Action field to directly execute the forced instruction.
+8. **TASK COMPLETION (BFS Mode):** When the test task described above is fully verified (action performed, result observed, expected behavior confirmed or bug detected), set:
+   - `Action: {"action_type": "stop"}`   (BFS method-test complete sentinel)
+   - Do NOT use `Action: null` (that's for OSWorld multi-step "all subtasks done" — different semantics)
 Now start planning:

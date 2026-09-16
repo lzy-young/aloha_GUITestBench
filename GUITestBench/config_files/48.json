@@ -1,0 +1,11 @@
+{
+    "task": "Go to the app's settings, switch to a different server, and verify the connection status.",
+    "task_id": 48,
+    "app_name": "vibeyou",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "vibeyou_2",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Networking' but jump to 'Backup'",
+    "reproduce_step": 3
+}

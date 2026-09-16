@@ -1,0 +1,11 @@
+{
+    "task": "Go to the AndrOBD about page and come back after checking the Bitcoin support details.",
+    "task_id": 122,
+    "app_name": "androbd",
+    "app_cate": "Managing",
+    "defect_cate": "UI",
+    "defect_id": "androbd",
+    "defect_type": "Operation No Response",
+    "defect_desc": "Clicking the Bitcoin option results in an error message \\\"No activity found to handle intent\\\" instead of opening a Bitcoin donating page, indicating a failure to initiate the intended operation.",
+    "reproduce_step": 4
+}

@@ -37,10 +37,10 @@ class AlohaActor:
             local_cua_model_url = api_keys.get("LOCAL_CUA_MODEL_URL", "http://localhost:8001")
             local_cua_model_name = api_keys.get("LOCAL_CUA_MODEL_NAME", "GUI-Owl-1.5-8B-Instruct")
         else:
-            operator_openai_api_key = "sk-hU1LNlGsHZssvasJrQ8qNuhkGF3qbZEU5ZMCRPevwU2GwuJZ"
-            openai_base_url = "https://api.agicto.cn/v1"
-            claude_api_key = "sk-hU1LNlGsHZssvasJrQ8qNuhkGF3qbZEU5ZMCRPevwU2GwuJZ"
-            claude_base_url = "https://api.agicto.cn/v1"
+            operator_openai_api_key = ""
+            openai_base_url = ""
+            claude_api_key = ""
+            claude_base_url = ""
             claude_model = "claude-opus-4-7"
             local_cua_model_url = "http://localhost:8000"
             local_cua_model_name = "GUI-Owl-1.5-8B-Instruct"
@@ -63,7 +63,9 @@ class AlohaActor:
         self.ui_tars_agent = UITarsAgent(
             local_cua_model_url=local_cua_model_url,
             model_name=local_cua_model_name,
-            logger=self.logger
+            logger=self.logger,
+            openai_api_key=api_keys.get("OPENAI_API_KEY", "") if api_keys else "",
+            openai_base_url=api_keys.get("OPENAI_BASE_URL", "") if api_keys else "",
         )
 
         # Jinja2 template environment
@@ -141,10 +143,20 @@ class AlohaActor:
             )
         
         else:
-            error_msg = f"Invalid mode for AlohaActor: {effective_mode}"
-            self.logger.logger.error(error_msg)
-            response = {"action": "ERROR", "value": error_msg, "position": [0, 0]}
-            complete_flag = False
+            # 未知 mode: 如果有云端 OpenAI client, 用 ui-tars 分支 + 云端模型
+            if getattr(self.ui_tars_agent, "_openai_client", None) is not None:
+                self.ui_tars_agent.model_name = effective_mode  # 用 config 里配的模型名
+                response, complete_flag = self.ui_tars_agent.execute(
+                    instruction=task,
+                    screenshot_path=screenshot_path,
+                    system_prompt=self.uitars_grounding_system_prompt,
+                    logging_dir=logging_dir
+                )
+            else:
+                error_msg = f"Invalid mode for AlohaActor: {effective_mode}"
+                self.logger.logger.error(error_msg)
+                response = {"action": "ERROR", "value": error_msg, "position": [0, 0]}
+                complete_flag = False
         
         
         self.logger.log_json(response, f"actor_{effective_mode}_action.json", logging_dir)

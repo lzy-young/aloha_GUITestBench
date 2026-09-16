@@ -8,11 +8,8 @@ from typing import Dict
 
 from GUIAgent.Aloha_Act.ui_aloha.act.gui_agent.actor.ui_aloha_actor import AlohaActor
 from GUIAgent.Aloha_Act.ui_aloha.act.gui_agent.planner.ui_aloha_planner import AlohaPlanner
-from GUIAgent.Aloha_Act.ui_aloha.act.gui_agent.planner.task_decomposer import TaskDecomposer
-from GUIAgent.Aloha_Act.ui_aloha.act.gui_agent.planner.trajectory_manager import TrajectoryManager
 from GUIAgent.Aloha_Act.ui_aloha.act.gui_agent.planner.rule_observer import RuleObserver
 from GUIAgent.Aloha_Act.ui_aloha.act.gui_agent.planner.bug_detector import BugDetector
-from GUIAgent.Aloha_Act.ui_aloha.act.gui_agent.vector_db.experience_table import ExperienceTable
 
 def validate_request(data: Dict) -> bool:
     """Minimal validation for incoming request data.
@@ -49,39 +46,23 @@ def prepare_response(loop_result: Dict) -> Dict:
 def initialize_agent_components(config, trace_dir, api_keys):
     """Initialize and return all agent components from config/env."""
     planner_model = config.get("planner_model", "gpt-4o")
-    embedding_model = config.get("embedding_model", "Qwen/Qwen3-Embedding-0.6B")
-    top_k = int(config.get("top_k", 3))
-    distance_threshold = float(config.get("distance_threshold", 0.8))
-    db_path = config.get("db_path", "./chromadb")
-    skill_dir = config.get("skill_dir", "./skill_data")
-    action_example_dir = config.get("action_example_dir", trace_dir)
-    enable_action_examples = bool(config.get("enable_action_examples", True))
     enable_observer = bool(config.get("enable_observer", True))
-    observer_model = config.get("observer_model", planner_model)
-    observer_max_tokens = int(config.get("observer_max_tokens", 1200))
-    decomposer_model = config.get("decomposer_model", planner_model)
-    decomposer_max_tokens = int(config.get("decomposer_max_tokens", 2000))
+    bug_detector_model = config.get("bug_detector_model", planner_model)
+    bug_detector_max_tokens = int(config.get("bug_detector_max_tokens", 1200))
     default_planner_max_tokens = 1200 if str(planner_model).lower() in {"ui-tars", "local-cua", "local-ui-tars"} else 8000
     planner_max_tokens = int(config.get("planner_max_tokens", default_planner_max_tokens))
     actor_model = config.get("actor_model", "oai-operator")
     os_name = config.get("os_name", "windows")
+    llm_timeout = int(config.get("llm_timeout", 60) or 0) or None
     
-    # experience_table = ExperienceTable(
-    #     TrajectoryManager(base_path=trace_dir),
-    #     db_path=db_path,
-    #     skill_dir=skill_dir,
-    #     embed_model=embedding_model,
-    #     top_k=top_k,
-    #     distance_threshold=distance_threshold,
-    # )
-    # Trajectories can be loaded later via experience_table.add_trajectories_from_directory()
-    # once the retrieval module is rewritten.
+    # experience_table 已废弃 (auto_explore_v1 用自己的 ExperienceManager)
+    # task_decomposer 已废弃 (BFS 用 TaskGenerator 代替)
 
     observer = None
     if enable_observer:
         observer = RuleObserver(
-            model=observer_model,
-            max_tokens=observer_max_tokens,
+            model=bug_detector_model,
+            max_tokens=bug_detector_max_tokens,
             os_name=os_name,
             api_keys=api_keys,
             roidiff_threshold=int(config.get("roidiff_threshold", 10)),
@@ -92,22 +73,19 @@ def initialize_agent_components(config, trace_dir, api_keys):
     return {
         "experience_table": None,
         "observer": observer,
-        "task_decomposer": TaskDecomposer(
-            model=decomposer_model,
-            max_tokens=decomposer_max_tokens,
-            api_keys=api_keys,
-        ),
         "planner": AlohaPlanner(
             model=planner_model,
             os_name=os_name,
             max_tokens=planner_max_tokens,
             api_keys=api_keys,
+            timeout=llm_timeout,
         ),
         "actor": AlohaActor(model=actor_model, os_name=os_name, api_keys=api_keys),
         "bug_detector": BugDetector(
-            model=observer_model,
-            max_tokens=512,
+            model=bug_detector_model,
+            max_tokens=bug_detector_max_tokens,
             api_keys=api_keys,
+            timeout=llm_timeout,
         ),
     }
 
@@ -132,7 +110,7 @@ def load_api_keys(json_path: str = "./config/api_keys.json") -> Dict[str, str]:
     
     try:
         if os.path.exists(json_path):
-            with open(json_path, "r") as f:
+            with open(json_path, "r", encoding="utf-8") as f:
                 file_keys = json.load(f) or {}
             if isinstance(file_keys, dict):
                 for k, v in file_keys.items():

@@ -1,15 +1,16 @@
 cache_dir: "./.cache"
 log_dir: "./logs"
 trace_dir: "GUIAgent/Aloha_Act/trace_data/osworld"
-skill_dir: "GUIAgent/Aloha_Act/skill_data/osworld"
-db_path: "GUIAgent/Aloha_Act/chromadb"
-action_example_dir: "./trace_data"
-enable_action_examples: true
 enable_observer: true
-observer_model: "ui-tars"
-observer_max_tokens: 2000
-decomposer_model: "ui-tars"
-decomposer_max_tokens: 2000
+bug_detector_model: "qwen-vl-plus"            
+bug_detector_max_tokens: 2000
+task_generator_model: "qwen-vl-plus"              # BFS TaskGenerator (text-only, 不送截图)
+task_generator_max_tokens: 2000              # 省 token, 每次只需 1 次 LLM call
+experience_extractor_model: "qwen-vl-plus"            # 经验提取器 (纯文本任务, 不送截图, 可用纯文本模型省 token)
+experience_extractor_max_tokens: 2000        # 经验提取单次 LLM 调用 token 上限
+llm_timeout: 60                               # 单次 LLM 调用超时秒数 (0=不限)
+llm_max_retry: 1000                         # LLM 调用失败最大重试次数
+experience_retrieve_min_sim: 0.75            # 经验检索最低相似度阈值, 低于此值的经验不注入 generator
 
 # ROIDiff settings (used by RuleObserver)
 roidiff_threshold: 10
@@ -17,10 +18,7 @@ roidiff_window_size: 1000
 progress_threshold: 0.01
 
 # model settings
-planner_model: "ui-tars"
-actor_model: "ui-tars"
-embedding_model: "Qwen/Qwen3-Embedding-0.6B"
-top_k: 3
-distance_threshold: 0.3
+planner_model: "qwen-vl-plus"
+actor_model: "qwen-vl-plus"
 planner_max_tokens: 8000
 os_name: "android"  # "windows", "mac", "linux"

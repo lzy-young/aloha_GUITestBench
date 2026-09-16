@@ -1,0 +1,11 @@
+{
+    "task": "Go to the settings page and cancel the backup or restore process I started by accident.",
+    "task_id": 42,
+    "app_name": "vibeyou",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "vibeyou_1",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Backup' but jump to 'Networking'",
+    "reproduce_step": 3
+}

@@ -211,6 +211,7 @@ def run_llm(
     mode: str = "api",  # kept for compatibility; not used
     api_base: str | None = None,  # None for OpenAI API base
     use_thinking: bool = False,
+    timeout: int | None = None,  # 单次 LLM 调用超时秒数, None=不限
 ):
     """
     Basic LLM caller using OpenAI-compatible Chat Completions HTTP API.
@@ -260,6 +261,8 @@ def run_llm(
         client_kwargs = {"api_key": claude_api_key}
         if claude_base_url:
             client_kwargs["base_url"] = claude_base_url
+        if timeout is not None:
+            client_kwargs["timeout"] = timeout
         client = anthropic.Anthropic(**client_kwargs)
 
         anth_messages = []
@@ -437,6 +440,8 @@ def run_llm(
         client_kwargs["base_url"] = openai_base_url
     if api_key:
         client_kwargs["api_key"] = api_key
+    if timeout is not None:
+        client_kwargs["timeout"] = timeout
 
     # Create client
     client = OpenAI(**client_kwargs)

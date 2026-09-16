@@ -1,0 +1,11 @@
+{
+    "task": "Navigate to the app settings, search for 'APP language', and then attempt to clear the search query.",
+    "task_id": 12,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The \"close\" button is not working.",
+    "reproduce_step": 3
+}

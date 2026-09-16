@@ -1,0 +1,4 @@
+Current screen has the following UI elements:
+{{ candidates_text }}
+
+Generate the state_summary (page_pattern + description) for this screen.

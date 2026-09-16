@@ -1,0 +1,11 @@
+{
+    "task": "Create a new waypoint manually, set the latitude to 40.71 and the longitude to -74.00 for New York, then save it.",
+    "task_id": 140,
+    "app_name": "owntracks",
+    "app_cate": "Development,Navigation",
+    "defect_cate": "UI",
+    "defect_id": "owntracks",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The app does not allow negative numbers in the longitude field, which is an unexpected limitation.",
+    "reproduce_step": 6
+}

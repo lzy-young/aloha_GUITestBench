@@ -1,0 +1,11 @@
+{
+    "task": "Search for 'Download' within the Settings page, and then tap the clear icon just to verify if the button works to wipe the text field.",
+    "task_id": 13,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The \"close\" button is not working.",
+    "reproduce_step": 3
+}

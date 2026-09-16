@@ -1,0 +1,81 @@
+{
+  "version": "v1.0",
+  "description": "Phase 1 手动 KB, 按 widget class_name 短名映射",
+  "rules": {
+    "Button": [
+      "tap",
+      "rapid_tap",
+      "long_press",
+      "double_click"
+    ],
+    "EditText": [
+      "empty_input",
+      "type_normal_text",
+      "type_long_text",
+      "type_special_chars",
+      "type_unicode",
+      "clear_text"
+    ],
+    "SearchView": [
+      "empty_query",
+      "type_query",
+      "clear_query",
+      "submit_query"
+    ],
+    "AutoCompleteTextView": [
+      "type_partial",
+      "select_first_suggestion",
+      "clear"
+    ],
+    "TextInputEditText": [
+      "empty_input",
+      "type_normal_text",
+      "type_long_text",
+      "type_special_chars"
+    ],
+    "ImageView": [
+      "tap"
+    ],
+    "ImageButton": [
+      "tap",
+      "long_press"
+    ],
+    "CheckBox": [
+      "toggle_on",
+      "toggle_off",
+      "rapid_toggle"
+    ],
+    "Switch": [
+      "toggle_on",
+      "toggle_off"
+    ],
+    "RadioButton": [
+      "select",
+      "switch_to_other"
+    ],
+    "Spinner": [
+      "open_dropdown",
+      "select_first_item",
+      "select_last_item"
+    ],
+    "TabLayout": [
+      "switch_to_each_tab"
+    ],
+    "FloatingActionButton": [
+      "tap"
+    ],
+    "MaterialButton": [
+      "tap",
+      "long_press"
+    ],
+    "RecyclerView": [],
+    "ListView": [],
+    "ScrollView": [],
+    "ViewPager2": [],
+    "TextView": [],
+    "LinearLayout": [],
+    "FrameLayout": [],
+    "RelativeLayout": [],
+    "ConstraintLayout": []
+  }
+}

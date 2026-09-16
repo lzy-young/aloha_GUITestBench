@@ -1,0 +1,11 @@
+{
+    "task": "Go to the settings and set the default track name to 'My Adventure'.",
+    "task_id": 53,
+    "app_name": "opentracks-03",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-03_1",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Default Units and Activity Setting' but jump to 'UI interface'",
+    "reproduce_step": 2
+}

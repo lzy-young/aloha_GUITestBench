@@ -1,0 +1,11 @@
+{
+    "task": "List the barcode IDs of all Sport-branded reward cards.",
+    "task_id": 114,
+    "app_name": "catima",
+    "app_cate": "Payment",
+    "defect_cate": "UX",
+    "defect_id": "catima",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "After clicking back, return main page instead of search result.",
+    "reproduce_step": 4
+}

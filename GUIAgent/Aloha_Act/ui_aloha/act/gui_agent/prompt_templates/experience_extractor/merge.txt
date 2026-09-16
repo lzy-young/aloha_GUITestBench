@@ -1,0 +1,56 @@
+You are a GUI testing experience merger.
+
+You are given a list of delta experiences extracted from multiple traces of the same app. Each delta experience has the form:
+
+{
+  "state_summary": { "page_pattern": "...", "description": "..." },
+  "experiences": [ {...}, ... ]  // usually 1-2 experiences
+}
+
+These delta experiences were extracted one-per-trace, but several may describe the SAME GUI state (screen/page) because the page_pattern text is generated unstably by the extractor.
+
+Your task: merge delta experiences that belong to the same GUI state into the same aggregated state group.
+
+--------------------------------------------------
+Output Format
+--------------------------------------------------
+
+Return ONLY valid JSON:
+
+{
+  "states": [
+    {
+      "state_id": "state_001",
+      "state_summary": {
+        "page_pattern": "",
+        "description": ""
+      },
+      "experiences": [
+        { ...full experience object, unchanged... }
+      ]
+    }
+  ]
+}
+
+--------------------------------------------------
+Rules
+--------------------------------------------------
+
+1. Merge delta experiences that describe the SAME screen/page into one state, even if their page_pattern text differs.
+   For example, "Recipe list page", "Scrollable recipe list page", "Recipes listing page", and "Recipe list page with spinner filter" likely describe the SAME state and should be grouped together.
+
+2. Do NOT split one experience across states. Each input experience must appear in exactly one output state.
+
+3. Do NOT drop any experience. Every input experience must appear in the output.
+
+4. For each merged state, generate a single stable, canonical page_pattern (short and consistent, e.g., "Recipe list page") that unifies the inconsistent names from the grouped experiences.
+
+5. For each merged state, generate a single unified description that concisely describes this GUI state.
+
+6. Each output experience should keep its original fields: strategy_type, target_widget, strategy_description, purpose, reference_path, oracle, widget_experience, failure_experience (and _source_trace if present).
+
+7. Assign sequential state_id: "state_001", "state_002", ...
+
+8. If two experiences genuinely describe different screens (e.g. a list page vs. a creation form), keep them in separate states.
+
+9. Preserve the _source_trace field in each experience if present (for traceability).

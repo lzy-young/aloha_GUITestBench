@@ -1,0 +1,11 @@
+{
+    "task": "Open the menu, go to 'Settings,' and then click 'Help' to view the help documentation. Then return to the settings interface.",
+    "task_id": 126,
+    "app_name": "opentracks-3_7_3",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-3_7_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "No feedback or action occurs after user interaction with the links.",
+    "reproduce_step": 4
+}

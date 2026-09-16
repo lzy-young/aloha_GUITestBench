@@ -1,0 +1,11 @@
+{
+    "task": "Create two files in the Documents folder. The first is named with 'testing  .log', another file is named with '  report.txt'.",
+    "task_id": 109,
+    "app_name": "amaze-3_5_3",
+    "app_cate": "Managing",
+    "defect_cate": "UX",
+    "defect_id": "amaze-3_5_3",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The issue describes a scenario where the application treats files with leading or trailing spaces differently.",
+    "reproduce_step": 4
+}

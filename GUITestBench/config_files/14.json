@@ -1,0 +1,11 @@
+{
+    "task": "Access the Settings and find 'notification' via search, but I changed my mind, so use the clear button to reset the search bar.",
+    "task_id": 14,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_3",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The \"close\" button is not working.",
+    "reproduce_step": 3
+}

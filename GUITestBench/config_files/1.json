@@ -1,0 +1,11 @@
+{
+    "task": "Open the trending content in an external web browser to view the full details.",
+    "task_id": 1,
+    "app_name": "newpipe",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "newpipe_1",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The Open In Browser is not working.",
+    "reproduce_step": 1
+}

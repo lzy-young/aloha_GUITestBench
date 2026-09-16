@@ -1,0 +1,11 @@
+{
+    "task": "Remove Green Pepper and Pork Stir-fry from my saved recipes.",
+    "task_id": 74,
+    "app_name": "broccoli",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "broccoli_2",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The recipe could not be deleted.",
+    "reproduce_step": 3
+}

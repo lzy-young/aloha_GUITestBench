@@ -14,9 +14,14 @@ class OTA(BaseModel):
 
 class Observation(BaseModel):
     url: str = ""                               # url
-    text_desc: Any                              
-    image_dir: Union[str, None] = None          # screenshot dir
-    
+    text_desc: Any
+    image_dir: Union[str, None] = None          # 当前截图
+    prev_image_dir: str = ""                    # 上一步执行前截图 (合 reflect 用)
+    prev_action: dict = {}                      # 上一步动作 (合 reflect 用)
+    method_hint: str = ""                       # 当前 BFS 测的 method (替代 TaskDecomposer)
+    test_task: str = ""                         # TaskGenerator 生成的具体测试任务描述
+    procedure: list = []                        # TaskGenerator 生成的 step-by-step NL 步骤
+
 class Reflection(BaseModel):
     thinking: str = ""
     root_cause: str = ""

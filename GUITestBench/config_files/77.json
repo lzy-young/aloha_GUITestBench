@@ -1,0 +1,11 @@
+{
+    "task": "Open the navigation drawer, go to Settings, select Appearance Settings, then choose Dark to switch to dark mode.",
+    "task_id": 77,
+    "app_name": "vibeyou",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "vibeyou_4",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "Theme change not working when clicking the \"Dark\"",
+    "reproduce_step": 4
+}

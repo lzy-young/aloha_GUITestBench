@@ -1,0 +1,11 @@
+{
+    "task": "Open Settings, then go to User Interface and Appearance to adjust the recording layout and theme.",
+    "task_id": 55,
+    "app_name": "opentracks-03",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-03_2",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'UI interface' but jump to 'Default Units and Activity Setting'",
+    "reproduce_step": 2
+}

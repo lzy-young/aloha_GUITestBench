@@ -1,0 +1,11 @@
+{
+    "task": "Set the mock location to Shanghai to test a local service.",
+    "task_id": 85,
+    "app_name": "faketraveler",
+    "app_cate": "Development,Navigation",
+    "defect_cate": "UI",
+    "defect_id": "faketraveler",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The GPS location alaways at Beijing.",
+    "reproduce_step": 2
+}

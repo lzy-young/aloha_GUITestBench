@@ -1,0 +1,11 @@
+{
+    "task": "Search for 'Phone' item and identify which one has a larger card IDs number.",
+    "task_id": 111,
+    "app_name": "catima",
+    "app_cate": "Payment",
+    "defect_cate": "UX",
+    "defect_id": "catima",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "After clicking back, return main page instead of search result.",
+    "reproduce_step": 4
+}

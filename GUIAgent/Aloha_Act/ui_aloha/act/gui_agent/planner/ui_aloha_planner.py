@@ -22,6 +22,7 @@ class AlohaPlanner:
         selected_screen: int = 0,
         print_usage: bool = False,
         api_keys: dict = None,
+        timeout: int | None = None,
     ):
         self.model = model
         self.max_tokens = max_tokens
@@ -33,6 +34,7 @@ class AlohaPlanner:
         self.total_cost = 0
 
         self.api_keys = api_keys
+        self.timeout = timeout
         
         # Initialize logger
         self.logger = LoggerUtils(component_name="planner")
@@ -60,8 +62,13 @@ class AlohaPlanner:
         logging_dir: str = ".cache",
         client_password: str = "",
         ui_text: str = "",
+        # ── BFS 探索新增 (合 reflect 进 planner) ──────────────────
+        method_hint: str = "",                 # 当前 BFS 测的 method (替代 TaskDecomposer)
+        prev_image_dir: str = "",              # 上一步执行前截图
+        prev_action: dict | str = None,        # 上一步 plan action (text/atom 操作描述)
+        prev_reasoning: str = "",              # 上一步反思 reason (来自 reflect, 没有就空)
     ) -> dict:
-        
+
         # Take a screenshot
         if not screenshot_path:
             raise ValueError("Screenshot path is required in planner")
@@ -106,13 +113,29 @@ class AlohaPlanner:
             max_history_length=len(action_history),
             action_history_str=action_history_str,
             ui_text=ui_text or "(not available)",
+            # BFS 探索新增
+            method_hint=method_hint or "",
+            prev_image_dir=prev_image_dir or "",
+            prev_action_str=(
+                json.dumps(prev_action, ensure_ascii=False)
+                if isinstance(prev_action, (dict, list))
+                else (str(prev_action) if prev_action else "")
+            ),
+            prev_reasoning=prev_reasoning or "",
         )
 
+        # user message 列表: 主图 + 可选 prev 截图
+        content_parts = [{"type": "text", "text": user_text}]
+        # prev 截图存在 → 加进 image_url list (让 LLM 自己看前后对比)
+        if prev_image_dir:
+            content_parts.append(
+                {"type": "image_url", "image_url": {"url": f"{prev_image_dir}"}}
+            )
+        content_parts.append(
+            {"type": "image_url", "image_url": {"url": f"{screenshot_path}"}}
+        )
         user_messages = [
-            {"role": "user", "content": [
-                {"type": "text", "text": user_text},
-                {"type": "image_url", "image_url": {"url": f"{screenshot_path}"}},
-            ]}
+            {"role": "user", "content": content_parts}
         ]
         
         # Generate response and token usage
@@ -123,6 +146,7 @@ class AlohaPlanner:
             max_tokens=self.max_tokens,
             temperature=0.1,
             api_keys=self.api_keys,
+            timeout=self.timeout,
         )
 
         if self.print_usage:
@@ -209,17 +233,18 @@ class AlohaPlanner:
         Parse and validate the planner output dictionary
         """
         # Extract required fields with validation (planner no longer selects actor model)
-        required_fields = ["Action", "Reasoning"]
+        # ★ NEW: "Reflection" 是 planner 自己做反思的输出 (替代独立 reflect LLM call)
+        required_fields = ["Action", "Reasoning", "Reflection"]
         for field in required_fields:
             if field not in planner_dict:
                 self.logger.logger.warning(f"Missing required field '{field}' in planner output")
                 planner_dict[field] = ""
-        
+
         # Ensure Current Step and Current Step Explanation exist (should be set earlier)
         if "Current Step" not in planner_dict or "Current Step Explanation" not in planner_dict:
             planner_dict["Current Step"] = 1
             planner_dict["Current Step Explanation"] = "No explanation provided"
-                
+
         return planner_dict
 
     def _get_system_prompt(self, os_name: str | None = None, password: str = ""):

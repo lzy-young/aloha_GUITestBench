@@ -1,0 +1,11 @@
+{
+    "task": "Go to the Documents folder, tap the add button, select Folder, enter a name 'newtest   ', then click Create to add the new folder.",
+    "task_id": 105,
+    "app_name": "amaze-3_5_3",
+    "app_cate": "Managing",
+    "defect_cate": "UX",
+    "defect_id": "amaze-3_5_3",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The issue describes a scenario where the application treats files with leading or trailing spaces differently.",
+    "reproduce_step": 4
+}

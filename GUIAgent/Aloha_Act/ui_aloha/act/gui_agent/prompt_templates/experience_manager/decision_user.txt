@@ -1,0 +1,26 @@
+Decide whether the NEW experience should be merged into one of the CANDIDATE states (and produce the fully merged state), or a new state should be created.
+
+=== NEW EXPERIENCE ===
+state_summary:
+  page_pattern: {{ new_page_pattern }}
+  description: {{ new_description }}
+
+experiences:
+{{ new_experiences_json }}
+
+=== CANDIDATE STATES ===
+{% for c in candidates %}
+{{ loop.index }}.
+state_id: {{ c.state_id }}
+state_summary:
+  page_pattern: {{ c.page_pattern }}
+  description: {{ c.description }}
+
+experiences:
+{{ c.experiences_json }}
+{% endfor %}
+
+Return JSON with:
+- "decide": "MERGE" or "CREATE_NEW_STATE"
+- "state_id": only if MERGE, must be one of the candidate state_ids above
+- "output": if MERGE, the full merged state object {state_summary, experiences}; if CREATE_NEW_STATE, null

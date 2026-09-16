@@ -1,0 +1,11 @@
+{
+    "task": "Go to the settings page and check whether the latest backup or restore of my song list was successful.",
+    "task_id": 43,
+    "app_name": "vibeyou",
+    "app_cate": "Internet,Multimedia",
+    "defect_cate": "UI",
+    "defect_id": "vibeyou_1",
+    "defect_type": "Navigation Logic Error",
+    "defect_desc": "Click the 'Backup' but jump to 'Networking'",
+    "reproduce_step": 3
+}

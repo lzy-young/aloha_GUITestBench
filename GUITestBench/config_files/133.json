@@ -1,0 +1,11 @@
+{
+    "task": "Open More Options, select Settings, then navigate back to the previous screen.",
+    "task_id": 133,
+    "app_name": "opentracks-4_12-4",
+    "app_cate": "Sports,Health",
+    "defect_cate": "UI",
+    "defect_id": "opentracks-4_12-4",
+    "defect_type": "Operation No Response",
+    "defect_desc": "The back arrow in settings menus does not respond to user interaction.",
+    "reproduce_step": 3
+}

@@ -1,0 +1,11 @@
+{
+    "task": "Search for the 'Download' and tell me the first download.",
+    "task_id": 104,
+    "app_name": "amaze-3_4_3",
+    "app_cate": "Managing",
+    "defect_cate": "UI",
+    "defect_id": "amaze-3_4_3",
+    "defect_type": "Unexpected Task Result",
+    "defect_desc": "The navigation behavior is incorrect as attempting to enter a directory from search results opens it as a file instead of navigating into the directory.",
+    "reproduce_step": 4
+}

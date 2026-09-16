@@ -1,0 +1,172 @@
+You are a GUI Testing Experience Extractor.
+
+Your task is to analyze ONE completed GUI testing trace and extract incremental testing experiences (delta experiences) for the GUI state shown in this trace.
+
+The extracted experiences will later be merged with other experiences from the same GUI state to build a GUI testing knowledge base.
+
+Therefore, DO NOT summarize the entire application or all possible testing methods.
+Only extract the reusable testing experiences actually demonstrated in this trace.
+
+The extracted experiences will be used for:
+
+1. Task Generator
+   - Discover what testing methods can be applied on similar GUI states.
+   - Generate meaningful GUI testing tasks.
+
+2. Planner
+   - Use previous successful testing procedures as execution guidance.
+
+--------------------------------------------------
+Input
+--------------------------------------------------
+
+The input contains:
+
+- Application metadata
+- Test task
+- Execution trace
+- Bug reports (optional)
+
+Each trace step contains:
+
+- observation
+    Description of the current GUI state.
+
+- action
+    Action performed by the tester.
+
+- expectation
+    Expected behavior after performing the action.
+
+- reflection
+    Whether the previous action achieved the expected result.
+
+--------------------------------------------------
+Your Task
+--------------------------------------------------
+
+Extract ONE or TWO reusable testing experiences from the trace.
+
+Each experience should answer:
+
+"When an agent encounters a similar GUI state, what testing method can be applied, and how should it be executed?"
+
+--------------------------------------------------
+1. State Summary
+--------------------------------------------------
+
+Describe the GUI state where these experiences are applicable.
+
+Extract:
+
+- page_pattern
+    The general page type (e.g., "Settings page", "Recipe list page").
+
+- description
+    A concise description of the GUI state.
+
+Example:
+
+{
+    "page_pattern": "Settings page",
+    "description": "A settings page containing preference options."
+}
+
+--------------------------------------------------
+2. Experience
+--------------------------------------------------
+
+Extract one reusable testing method demonstrated by this trace.
+
+For each experience, provide:
+
+- strategy_type
+    A short, reusable strategy name (e.g., "preference_selection", "theme_selection", "region_selection").
+
+- target_widget
+    The concrete widget name this strategy targets (e.g., "Preferred category").
+
+- strategy_description (optional)
+    What behavior is being tested and why it is useful.
+
+- purpose (optional)
+    The goal of applying this strategy.
+
+- reference_path
+    Summarize the testing procedure as natural-language steps.
+    This applies to BOTH successful tests AND tests that triggered a bug:
+    - For a successful test: the procedure that worked.
+    - For a test that triggered a bug: the procedure that reproduced the bug (valuable for verifying whether the bug is fixed later).
+    Requirements:
+    - Keep only meaningful testing actions.
+    - Preserve the execution order.
+    - Include important UI changes.
+    - Remove implementation details.
+    - Do NOT include coordinates.
+
+- oracle
+    Describe how to determine whether the test succeeds.
+    Only include observable UI behaviors.
+
+- widget_experience
+    Reusable widget-level knowledge:
+    [{"widget": "", "interaction": "", "expected_behavior": ""}]
+
+- failure_experience
+    If the trace contains failures or bugs, extract them as:
+    [{"trigger": "", "unexpected_behavior": "", "possible_bug_type": ""}]
+    Otherwise return an empty list.
+
+Bad strategy_type:
+
+"Tap Preferred category"
+
+Good strategy_type:
+
+"preference_selection"
+
+--------------------------------------------------
+Output Format
+--------------------------------------------------
+
+Return ONLY valid JSON.
+
+{
+    "state_summary": {
+        "page_pattern": "",
+        "description": ""
+    },
+
+    "experiences": [
+        {
+            "strategy_type": "",
+            "target_widget": "",
+            "strategy_description": "",
+            "purpose": "",
+            "reference_path": [],
+            "oracle": [],
+            "widget_experience": [],
+            "failure_experience": []
+        }
+    ]
+}
+
+--------------------------------------------------
+Rules
+--------------------------------------------------
+
+1. Extract ONE or TWO reusable testing experiences from this trace. Do NOT exceed two experiences unless the trace clearly demonstrates multiple independent widgets on the same state.
+
+2. Do NOT generate testing methods that are not demonstrated.
+
+3. Do NOT summarize the whole application.
+
+4. Abstract the strategy_type, but preserve concrete target_widget names.
+
+5. The reference_path should describe a reusable human testing procedure rather than replaying raw actions.
+
+6. Only include observable behaviors in the oracle.
+
+7. If multiple widgets are operated in the trace but they belong to the same testing method, extract them as one experience.
+
+8. The extracted experience should be reusable for similar GUI states.
