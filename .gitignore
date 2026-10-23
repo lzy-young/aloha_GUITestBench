@@ -47,6 +47,7 @@ generated-images/
 
 # 密钥（不要提交真实密钥）
 GUIAgent/Aloha_Act/config/api_keys.json
+dual_agent_explore/config/api_keys.json
 
 # Environment
 .env

@@ -1,0 +1,62 @@
+# 与原 Aloha 一样：常用参数在 YAML，认证在同目录 api_keys.json。
+# 在项目根目录启动：python -X utf8 -m dual_agent_explore
+# 命令行参数会覆盖这里的值。切换模型只需修改下方两个字段。
+explorer_model: ds_v41_flash
+detector_model: ds_v41_flash
+# 可选 qwen_38_max、relay_chat、relay_responses、relay_anthropic。
+# relay_* 使用中转站；经验总结复用 explorer_model。
+# DS、Qwen 和 OpenAI 兼容中转统一读取 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL。
+# 切换服务时同时修改 api_keys.json 中的地址、密钥和实际模型名；角色预设控制供应商参数。
+llm_timeout: 60
+llm_max_retry: 2
+# DS 与 Qwen 均显式启用 JSON 输出约束；切换角色预设后同样生效。
+profiles:
+  ds_v41_flash:
+    json_mode: true
+    max_output_tokens: 8192
+  qwen_38_max:
+    json_mode: true
+    max_output_tokens: 8192
+# JSON／字段格式异常额外重试最多 3 次，独立于上方网络重试，仍受总预算限制。
+api_keys_file: api_keys.json  # 相对于此 YAML 所在目录
+
+# 安卓环境仍由原 AppEnvironmentManager 管理，模拟器需预先启动。
+app: broccoli
+adb_path: 'D:/ProgramData/Sdk/platform-tools/adb.exe'
+console_port: 5556
+grpc_port: 8557
+output: experiments-baseline
+task: null  # 自主探索；固定验收任务可直接写字符串
+
+# 探索预算
+max_actions: 800
+max_requests: 2400
+max_runtime_minutes: 120
+
+# 经验目录相对于 output；绝对路径可以共享既有经验银行。
+experience_retrieve_min_sim: 0.75
+experience_retrieve_top_k: 3
+
+# 本轮测试覆盖记忆：仅生成任务时注入，完整 JSON 载荷的字符上限（不是 token）。
+task_memory:
+  mode: semantic  # exact 可回退原标识查重；旧配置未设置时仍为 exact。
+  prompt_max_chars: 18000
+  facts_max_chars: 8000
+  detail_max_chars: 10000
+  detail_max_records: 3
+  review_max_chars: 24000
+  local_reflection: true
+  recovery_enabled: true  # 首次生成失败后，从本轮完整任务台账选择未完成测试，独立规划补验。
+
+# 保留截图；只压缩模型文本输入。original 可用于回放和回退。
+input:
+  mode: readable
+  decision_max_chars: 40000
+  generation_max_chars: 40000
+  step_detection_max_chars: 40000
+  scenario_detection_max_chars: 60000
+  summary_max_chars: 40000
+  task_recovery_max_chars: 12000  # 恢复规划的硬上限；不截断条件、验证点或检测建议。
+
+# 模型预设和高级参数已有默认值；需要时再添加 profiles 覆盖。
+# 详细设置见 CONFIGURATION.md / RELAY_API_GUIDE.md。

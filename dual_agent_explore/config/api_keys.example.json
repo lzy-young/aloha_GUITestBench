@@ -1,0 +1,9 @@
+{
+  "OPENAI_API_KEY": "",
+  "ds_api_key": "",
+  "OPENAI_BASE_URL": "",
+  "OPENAI_MODEL": "",
+  "CLAUDE_API_KEY": "",
+  "CLAUDE_BASE_URL": "",
+  "CLAUDE_MODEL": ""
+}
