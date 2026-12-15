@@ -1,82 +1,61 @@
-# GUITestBench: Enabling GUI Agents for Exploratory Defect Discovery
+# Aloha GUI Exploration on GUITestBench
 
-<div align="center">
-Yifei Gao<sup>1</sup>, Jiang Wu<sup>2</sup>, Xiaoyi Chen<sup>1</sup>, Yifan Yang<sup>1</sup>, Zhe Cui<sup>2</sup>, Tianyi Ma<sup>2</sup>, Jiaming Zhang<sup>3</sup>, Jitao Sang<sup>1*</sup>
-</div>
-<div align="center">
-<sup>1</sup>Beijing Jiaotong University&emsp;<sup>2</sup>Hithink RoyalFlush Inc.&emsp;<sup>3</sup>Nanyang Technological University
-</div>
-<div align="center">
-* Corresponding Author
-</div>
+This repository extends **GUITestBench**, an Android GUI benchmark for finding functional and user-experience defects through multi-step interaction. The benchmark groups defects into Operation No Response (ONR), Unexpected Task Results (UTR), and Navigation Logic Error (NLE).
 
-<img src="./assets/case1.jpg" alt="overview" style="zoom:20%; margin: 0 auto; display: block;" />
+> **Credit:** The GUITestBench benchmark, dataset, and original paper are by Yifei Gao, Jiang Wu, Xiaoyi Chen, Yifan Yang, Zhe Cui, Tianyi Ma, Jiaming Zhang, and Jitao Sang. This repository builds on their work; the extensions below describe my contributions.
 
-GUITestBench enables agents interacting with mobile apps to discover defects through multi-step operations in Android emulators. GUI defects are collected from public issues on GitHub, including UI functional defects and user experience (UX) defects, and further categorized into three defective modes: **Operation No Response** (ONR), **Unexpected Task Results** (UTR) and **Navigation Logic Error** (NLE).
+## My work
 
-## 当前双 Agent 探索版本（2026-10-10）
+I develop the Aloha exploration and Android environment extensions in this repository. My work includes:
 
-新版本位于 `dual_agent_explore/`，使用 Explorer 与 Detector 两个 Agent，复用本项目安卓环境，保留经验召回、场景总结和缺陷检测。日常修改 `config/config.yaml` 与本地 `config/api_keys.json`，支持内置模型预设和第三方中转。
+- **Android app lifecycle and environment handling:** added APK discovery and lifecycle support, app registration and boundary checks, and improvements to environment setup, reset, and state capture.
+- **Automated GUI exploration:** developed the auto_explore_v1 exploration, replay, and trace collection workflow.
+- **Dual-agent exploration:** developed the Explorer/Detector workflow and supporting input projection, task memory, experience reuse, and task review components.
+- **Dataset and experience tooling:** added dataset execution and experience pretraining utilities, with tests covering APK lifecycle, app boundaries, dataset lifecycle, and experience preparation.
+- **Documentation and integration:** updated the project guide and implementation notes so the extensions can be followed and adapted.
 
-- [快速启动](dual_agent_explore/README.md)
-- [配置和模型切换](dual_agent_explore/CONFIGURATION.md)
-- [第三方 API 中转](dual_agent_explore/RELAY_API_GUIDE.md)
-- [每个文件的职责、启动命令与人工验收](dual_agent_explore/FILES_AND_ACCEPTANCE_GUIDE.md)
-- [重构计划](docs/dual_agent_refactor_plan.md)与[分阶段验证记录](dual_agent_explore/VALIDATION.md)
+These are extensions to the existing GUITestBench project. The benchmark dataset, original evaluation method, and original paper remain credited to their authors.
 
-简化后版本最近一次本地验证为 51 项测试通过；该版本的安卓在线复验及完整远程模型验收尚未完成。以下内容保留原基准项目的介绍和运行说明，新探索版本的操作以以上文档为准。
+## Aloha exploration code
 
-## News
-* [26/04/10] 📢 We release the GUITestBench dataset (including configs and APKs).
-* [26/04/08] 🎉 Our paper has been accepted as a Findings Paper of ACL 2026.
-* [26/12/2025] 📢 We release the code of GUITestBench.
+The main areas for my extensions are:
 
-## 📊 Dataset Statistics
+- dual_agent_explore/ — Explorer/Detector agents, exploration policy, task memory, and task review.
+- auto_explore_v1/ — exploration, replay, and trace handling.
+- apk_lifecycle.py, run_dataset.py, pretrain_experience.py — APK, dataset, and experience workflows.
+- GUITestBench/ — Android app registry and environment integration.
+- docs/ — architecture and integration notes.
 
-<img src="./assets/image-chart.png" alt="image-chart" style="zoom:20%; margin: 0 auto; display: block;" />
+For the dual-agent workflow, start with the [dual-agent guide](dual_agent_explore/README.md) and [configuration guide](dual_agent_explore/CONFIGURATION.md). See the [refactor plan](docs/dual_agent_refactor_plan.md) and [auto-exploration overview](docs/auto_explore_framework.md) for implementation details.
 
-## ⚖️ Evaluation Methods
+## Original benchmark
 
-* **Rule-based Evaluation**: We verify two conditions: (1) State matching: whether the agent successfully navigates to the screen where the defect resides; (2) Action matching: whether the agent executes the exact defect-triggering action.
-* **Judge Model Evaluation**: We provide the LLM judge with detailed defect specifications, including preconditions, expected results, and screenshots before and after the triggering action. Given the agent's execution trajectory, the judge determines whether the defect has been successfully triggered.
+GUITestBench discovers mobile GUI defects through multi-step Android app interaction. Its evaluation checks whether an agent reaches the defect state and performs the triggering action. The benchmark reports Recall and F1.
 
-## Evaluation Metrics
-We quantify the agent's performance using **Recall** and **F1 Score**
+The original project introduction, dataset, and evaluation context are available in the [upstream GUITestBench repository](https://github.com/ADaM-BJTU/GUITestBench).
 
+## Environment setup
 
-## 💻 Usage & Quick Start
-Follow these steps to set up the environment and run the evaluation pipeline on GUITestBench.
+1. Install the Android SDK and create an Android 13 (API 33) ARM64 emulator.
+2. Configure the Android SDK, emulator, and ADB paths for your machine.
+3. Follow the [APK source instructions](GUITestBench/apks_source/README.md) to obtain the apps needed for your run. APK files are not included in this repository.
+4. Install project dependencies:
 
-### 0. Install Dependencies
-* Step1: Install the required defective APKs in `GUITestBench/GUITestBench/apks_source`, please refer [README](GUITestBench/GUITestBench/apks_source/README.md) for details.
+~~~bash
+pip install -r requirements.txt
+~~~
 
+The original benchmark setup scripts and evaluation instructions are described in the upstream project. For Aloha extensions, use the guides linked above and the configuration examples in this repository. Keep API keys in local configuration files; do not commit real credentials.
 
-### 1. Download Android Emulator
+## Related documentation
 
-* Step1: click `More Actions`
-* Step2: click `Virtual Device Manager`
-* Step3: click `+`
-* Step4: select the device (must be Pixel 6) and click `Next`
-* Step5: rename with `AndroidEnv`
-* Step6: select API with `API 33 "Tiramisu"; Android 13.0`
-* Step7: select `System Image` with `Google APIs ARM 64 v8a System Image`
-* Step8: click `Finish`
+- [Auto-exploration framework](docs/auto_explore_framework.md)
+- [Integration plan](docs/integration_plan.md)
+- [Dual-agent refactor plan](docs/dual_agent_refactor_plan.md)
+- [APK source and setup](GUITestBench/apks_source/README.md)
 
-### 2. Setup Android Emulator
+## Original paper authors
 
-* Step1: Get your adb & emulator path
-* Step2: Set the path in `configs/android_env.yaml`, `scripts/setup.sh` and `scripts/close.sh`
-* Step3: Initialize the Android environment and start the emulator with specified ports:
-```bash
-bash ./scripts/setup.sh GUITestBench 5556 8558
-```
+Yifei Gao, Jiang Wu, Xiaoyi Chen, Yifan Yang, Zhe Cui, Tianyi Ma, Jiaming Zhang, and Jitao Sang.
 
-### 3. Run Evaluation on GUITestBench
-```bash
-# Run evaluation for all 143 tasks
-python eval.py --llm=uitars --test_start_idx=0 --test_end_idx=143
-```
-
-## ✍️ TODO
-* Adding more GUI Agents evaluation on GUITestBench.
-* Adding evaluation parts.
+The original benchmark paper was accepted as a Findings Paper at ACL 2026. Please cite the original GUITestBench paper when using the benchmark or its dataset.
