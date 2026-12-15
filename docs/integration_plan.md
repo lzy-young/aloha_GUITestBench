@@ -1,5 +1,9 @@
 # Aloha-Act → GUITestBench 集成方案
 
+> 历史集成方案。后续双 Agent 重构以 [基于现有安卓在线环境的重构计划](dual_agent_refactor_plan.md) 为准，包含 DeepSeek V4.1 Flash／Qwen3.8-Max 选型和可扩展的通用 API 接入层；本文旧 Observer／Planner／Actor 架构不作为新链路要求。
+
+当前操作入口见 [双 Agent 使用说明](../dual_agent_explore/README.md) 与 [人工验收指南](../dual_agent_explore/FILES_AND_ACCEPTANCE_GUIDE.md)；在线完成情况见 [验证记录](../dual_agent_explore/VALIDATION.md)。
+
 ## 一、项目目标
 
 将 Aloha-Act 框架接入 GUITestBench 测试基准，使其在执行用户任务的过程中，**顺带检测所交互的 UI 元素是否存在缺陷**，实现"任务驱动 + 被动测试"的能力。

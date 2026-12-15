@@ -167,6 +167,9 @@ class TaskLedger:
                 continue
             if sum(t["attempts"] for t in records) >= 2:
                 continue
+            detection = source.get("scenario_detection") or {}
+            if not (str(detection.get("suggestion") or "").strip() or str(source.get("end_reason") or "").strip()):
+                continue
             candidates.append(source)
 
         def order(source):
@@ -200,10 +203,13 @@ class TaskLedger:
     def context(self, observation, max_chars, facts_max_chars=8000,
                 detail_max_chars=10000, detail_max_records=3):
         activity = observation.activity
+        businesses = {self.summary(item)["task_identity"]["business_key"] for item in self.items.values()
+                      if observation.page_id in item["pages"]}
         def order(item):
             pages = item["pages"]
             group = (0 if observation.page_id in pages else
-                     1 if any(self.pages[p]["activity"] == activity for p in pages) else 2)
+                     1 if any(self.pages[p]["activity"] == activity for p in pages) else
+                     2 if self.summary(item)["task_identity"]["business_key"] in businesses else 3)
             return group, -item["updated_order"], item["id"]
         items = sorted(self.items.values(), key=order)
         payload = {"facts": [], "records": [], "total_count": len(items),
@@ -218,13 +224,11 @@ class TaskLedger:
         for item in items:
             summary = self.summary(item)
             identity = summary["task_identity"]
-            intent = summary.get("test_intent") or {}
             payload["facts"].append({
                 "id": summary["id"], "test_id": summary["test_id"],
                 "business_key": identity["business_key"],
                 "condition_keys": identity["condition_keys"],
                 "verification_keys": identity["verification_keys"],
-                "entity": intent.get("entity"), "operation": intent.get("operation"),
                 "status": summary["status"], "verdict": summary["verdict"],
                 "attempts": summary["attempt_count"], "goal": summary["goal"][:160]})
             if size() > facts_budget:

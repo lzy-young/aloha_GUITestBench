@@ -34,7 +34,7 @@ class AlohaActor:
             claude_api_key = api_keys.get("CLAUDE_API_KEY", "")
             claude_base_url = api_keys.get("CLAUDE_BASE_URL", "")
             claude_model = api_keys.get("CLAUDE_MODEL", "claude-sonnet-4-20250514")
-            local_cua_model_url = api_keys.get("LOCAL_CUA_MODEL_URL", "http://localhost:8001")
+            local_cua_model_url = api_keys.get("LOCAL_CUA_MODEL_URL") or "http://localhost:8000"
             local_cua_model_name = api_keys.get("LOCAL_CUA_MODEL_NAME", "GUI-Owl-1.5-8B-Instruct")
         else:
             operator_openai_api_key = ""
@@ -60,12 +60,12 @@ class AlohaActor:
             logger=self.logger
         )
         
+        # ui-tars 一律走 local_cua_model_url (本地 vllm), 不传 OPENAI_BASE_URL,
+        # 否则 _openai_client 会把请求打到 api.openai.com 导致超时。
         self.ui_tars_agent = UITarsAgent(
             local_cua_model_url=local_cua_model_url,
             model_name=local_cua_model_name,
             logger=self.logger,
-            openai_api_key=api_keys.get("OPENAI_API_KEY", "") if api_keys else "",
-            openai_base_url=api_keys.get("OPENAI_BASE_URL", "") if api_keys else "",
         )
 
         # Jinja2 template environment

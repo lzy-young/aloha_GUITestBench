@@ -216,7 +216,6 @@ class BugDetector:
             temperature=0,
             api_keys=self.api_keys,
             response_format={"type": "json_object"},
-            use_thinking=True,
             timeout=self.timeout,
         )
         self.logger.log_text(response, "bug_detector_response.log", ".cache")

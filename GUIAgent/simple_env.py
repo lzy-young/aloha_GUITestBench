@@ -90,7 +90,13 @@ class SimpleAdbEnv:
             )
 
         elif command_type == "press_button":
-            keycode = request.press_button.button
+            from android_env.proto import adb_pb2
+            button = request.press_button.button
+            # Proto enum HOME/BACK/ENTER = 0/1/2, not Android KEYCODE values.
+            buttons = adb_pb2.AdbRequest.PressButton
+            keycode = {buttons.HOME: 3, buttons.BACK: 4, buttons.ENTER: 66}.get(button)
+            if keycode is None:
+                raise ValueError(f"Unsupported press_button enum: {button}")
             return self._exec(["shell", "input", "keyevent", str(keycode)], timeout)
 
         elif command_type == "uninstall_package":
@@ -165,11 +171,16 @@ class SimpleAdbEnv:
             resp.generic.output = output
             return resp
         except subprocess.CalledProcessError as e:
+            if getattr(self, '_raise_execution_errors', False):
+                raise RuntimeError(f"ADB action failed: {(e.stderr or e.output or b'').decode('utf-8', errors='replace')}") from e
             resp.status = adb_pb2.AdbResponse.Status.ADB_ERROR
-            resp.error_message = e.output or str(e)
+            message = e.stderr or e.output
+            resp.error_message = message.decode('utf-8', errors='replace') if isinstance(message, bytes) else message or str(e)
             resp.generic.output = e.output or b""
             return resp
         except Exception as e:
+            if getattr(self, '_raise_execution_errors', False):
+                raise
             resp.status = adb_pb2.AdbResponse.Status.INTERNAL_ERROR
             resp.error_message = str(e)
             return resp
@@ -189,12 +200,15 @@ class SimpleAdbEnv:
         img = Image.open(io.BytesIO(raw)).convert("RGB")
         ui_elements = self._get_ui_elements()
 
-        return _SimpleState(img, ui_elements, self.logical_screen_size)
+        state = _SimpleState(img, ui_elements, self.logical_screen_size)
+        state.ui_error = getattr(self, '_last_ui_error', None)
+        return state
 
     # ─── UI 元素获取 ─────────────────────────
 
     def _get_ui_elements(self):
         """通过 uiautomator dump 获取 UI 元素。"""
+        self._last_ui_error = None
         try:
             self._adb(
                 ["shell", "uiautomator", "dump", "/sdcard/ui.xml"], timeout=15
@@ -204,7 +218,8 @@ class SimpleAdbEnv:
                 timeout=10,
             )
             return self._parse_ui_xml(raw)
-        except Exception:
+        except Exception as exc:
+            self._last_ui_error = str(exc)
             return []
 
     def _parse_ui_xml(self, raw: bytes):
@@ -230,13 +245,24 @@ class SimpleAdbEnv:
                         hint_text=node.get("hint", "") or "",
                         is_editable=node.get("enabled", "true") == "true"
                         and "EditText" in class_name,
+                        resource_name=node.get("resource-id", ""),
+                        is_checked=node.get("checked") == "true",
+                        is_checkable=node.get("checkable") == "true",
+                        is_clickable=node.get("clickable") == "true",
+                        is_enabled=node.get("enabled", "true") == "true",
+                        is_focused=node.get("focused") == "true",
+                        is_focusable=node.get("focusable") == "true",
+                        is_scrollable=node.get("scrollable") == "true",
+                        is_selected=node.get("selected") == "true",
                     )
+                    el.resource_id = node.get("resource-id", "")
+                    el.package_name = node.get("package", "")
                     # Set bbox_pixels for SoM visualization
                     BBox = type("BBox", (), {"x_min": cd[0], "y_min": cd[1], "x_max": cd[2], "y_max": cd[3]})
                     el.bbox_pixels = BBox()
                     elements.append(el)
-        except Exception:
-            pass
+        except Exception as exc:
+            raise ValueError(f"Invalid UI XML: {exc}") from exc
         return elements
 
     def _parse_bounds(self, s: str):

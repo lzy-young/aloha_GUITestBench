@@ -57,6 +57,9 @@ class LoggerUtils:
         Returns:
             Full path to the log directory
         """
+        if os.environ.get("GUITESTBENCH_ARTIFACT_DIR"):
+            from pathlib import Path
+            target_dir = str(Path(os.environ["GUITESTBENCH_ARTIFACT_DIR"]) / "model_logs" / Path(target_dir or "default").name)
         target_dir = target_dir or "./logs"
         os.makedirs(target_dir, exist_ok=True)
         return target_dir

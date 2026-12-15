@@ -5,7 +5,7 @@
 from enum import Enum
 from typing import Dict, List, Optional
 from dataclasses import dataclass, field
-from GUITestBench.constant import APK2PATH, APP2PACKAGE
+from GUITestBench.constant import APK2PATH, APP2PACKAGE, EXTRA_APP_NAMES
 
 class AppType(Enum):
     
@@ -67,6 +67,12 @@ class AppRegistry:
                 app_name=app_name,
                 app_type=AppType.SINGLE_VERSION,
                 base_name=app_name
+            )
+        for app_name in EXTRA_APP_NAMES:
+            self._register_app(
+                app_name=app_name,
+                app_type=AppType.SINGLE_VERSION,
+                base_name=app_name,
             )
         
         

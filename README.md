@@ -14,6 +14,18 @@ Yifei Gao<sup>1</sup>, Jiang Wu<sup>2</sup>, Xiaoyi Chen<sup>1</sup>, Yifan Yang
 
 GUITestBench enables agents interacting with mobile apps to discover defects through multi-step operations in Android emulators. GUI defects are collected from public issues on GitHub, including UI functional defects and user experience (UX) defects, and further categorized into three defective modes: **Operation No Response** (ONR), **Unexpected Task Results** (UTR) and **Navigation Logic Error** (NLE).
 
+## 当前双 Agent 探索版本（2026-10-10）
+
+新版本位于 `dual_agent_explore/`，使用 Explorer 与 Detector 两个 Agent，复用本项目安卓环境，保留经验召回、场景总结和缺陷检测。日常修改 `config/config.yaml` 与本地 `config/api_keys.json`，支持内置模型预设和第三方中转。
+
+- [快速启动](dual_agent_explore/README.md)
+- [配置和模型切换](dual_agent_explore/CONFIGURATION.md)
+- [第三方 API 中转](dual_agent_explore/RELAY_API_GUIDE.md)
+- [每个文件的职责、启动命令与人工验收](dual_agent_explore/FILES_AND_ACCEPTANCE_GUIDE.md)
+- [重构计划](docs/dual_agent_refactor_plan.md)与[分阶段验证记录](dual_agent_explore/VALIDATION.md)
+
+简化后版本最近一次本地验证为 51 项测试通过；该版本的安卓在线复验及完整远程模型验收尚未完成。以下内容保留原基准项目的介绍和运行说明，新探索版本的操作以以上文档为准。
+
 ## News
 * [26/04/10] 📢 We release the GUITestBench dataset (including configs and APKs).
 * [26/04/08] 🎉 Our paper has been accepted as a Findings Paper of ACL 2026.

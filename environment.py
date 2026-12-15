@@ -130,7 +130,9 @@ class MobileAgentEnv:
         app_name = kwargs.get('app_name', None)
         if app_name: 
             db_data = CONDITION.get(app_name, None)
-            self._init_app(app_name=app_name, db_data=db_data)
+            if not self._init_app(app_name=app_name, db_data=db_data):
+                self.app_env_manager.close()
+                raise RuntimeError(f"Application preparation failed: {app_name}")
         
         model_name = kwargs.get('model_name', 'uitars')
         match model_name:
@@ -146,6 +148,14 @@ class MobileAgentEnv:
             case 'guiowl':
                 pass
             case 'aloha_act':
+                from dual_agent_explore.evaluation import DualAgentAdapter
+                self.agent = DualAgentAdapter(task=task_str, app_name=app_name,
+                    manager=self.app_env_manager, output=self.exp_dir / "dual_agent")
+            case 'dual_agent':
+                from dual_agent_explore.evaluation import DualAgentAdapter
+                self.agent = DualAgentAdapter(task=task_str, app_name=app_name,
+                    manager=self.app_env_manager, output=self.exp_dir / "dual_agent")
+            case 'aloha_legacy':
                 from GUIAgent.aloha_adapter import AlohaActAdapter
                 self.agent = AlohaActAdapter(task=task_str, app_name=app_name)
             case _:
@@ -157,9 +167,14 @@ class MobileAgentEnv:
         )
         
     def get_observation(self) -> None:
+        capture_started = time.monotonic()
         from android_world.agents.seeact_utils import format_and_filter_elements
         state = self.app_env_manager.get_state(wait_to_stabilize=True)
-        time.sleep(1)
+        is_dual = hasattr(getattr(self, 'agent', None), 'session')
+        if is_dual and getattr(state, 'ui_error', None):
+            raise RuntimeError(f"UI state read failed: {state.ui_error}")
+        if not is_dual:
+            time.sleep(1)
         screenshot_image = state.pixels
         if isinstance(screenshot_image, Image.Image):
             screenshot_image = screenshot_image.convert('RGB')
@@ -208,11 +223,28 @@ class MobileAgentEnv:
         
         self.screenshot_id += 1
         
+        is_dual = hasattr(getattr(self, 'agent', None), 'session')
+        activity = ""
+        if is_dual:
+            import re as _re
+            from types import SimpleNamespace
+            controller = self.app_env_manager._get_controller()
+            if hasattr(controller, '_adb'):
+                focus = controller._adb(['shell', 'dumpsys', 'activity', 'activities'], timeout=10)
+                match = _re.search(r'(?:mResumedActivity|topResumedActivity|mFocusedActivity).*? ([\w.]+/[\w.$]+)', focus)
+                activity = match.group(1) if match else ""
+            descriptions = [SimpleNamespace(ui_element=e) for e in ui_elements
+                            if getattr(e, 'is_visible', None) is not False]
+        else:
+            descriptions = format_and_filter_elements(ui_elements)
         self.observation = Observation(
-            url="",
-            text_desc=format_and_filter_elements(ui_elements), 
+            url=activity,
+            text_desc=descriptions,
             image_dir=image_dir
         )
+        if is_dual:
+            self.agent.capture_started = capture_started
+            self.agent.capture_seconds = time.monotonic() - capture_started
     
     def save_trace(self) -> None:
         trace = self.agent.extract_steps()
@@ -226,6 +258,8 @@ class MobileAgentEnv:
         
         action_chain = [step['action']['actions'][0] for step in trace if step['types'] == 'Executor']
         last_k_actions = action_chain[-self.k:]
+        if not action_chain:
+            return False
         last_action = action_chain[-1]
         if len(last_k_actions) >= self.k:
             if all(
@@ -247,7 +281,7 @@ class MobileAgentEnv:
             
             while not terminated:
                 self.loops += 1
-                if self.loops > MAX_OUTER_LOOPS:
+                if self.loops > MAX_OUTER_LOOPS and not hasattr(self.agent, 'session'):
                     self.logger.record(
                         name=self.logname, 
                         content=f"⚠️ Max loops {MAX_OUTER_LOOPS}, task exit!"
@@ -261,6 +295,9 @@ class MobileAgentEnv:
                     break
                 
                 for action_str in android_format_action:
+                    if action_str == 'REOBSERVE':
+                        self.get_observation()
+                        break
                     
                     if action_str == 'NOOP':
                         self.logger.record(
@@ -270,7 +307,7 @@ class MobileAgentEnv:
                         terminated = True
                         break
                    
-                    early_stop_flag = self.early_stop()
+                    early_stop_flag = self.early_stop() if not hasattr(self.agent, 'after_action') else False
                     if early_stop_flag:
                         terminated = True
                         break                    
@@ -285,28 +322,68 @@ class MobileAgentEnv:
                         terminated = True
                         break
                     
+                    if hasattr(self.agent, 'before_action'):
+                        self.get_observation()
+                        if not self.agent.before_action(self.observation):
+                            break
+                    execution_started = time.monotonic()
                     try:
                         self.app_env_manager.execute_adb_action(
                             action, self.observation
                         )
                     except Exception as e:
                         self.logger.record(name=self.logname, content=f"❌ [Error] env.step error: {e}, task exit!")
-                        terminated = True
+                        if hasattr(self.agent, 'after_action'):
+                            try:
+                                self.get_observation()
+                            except Exception:
+                                failed_observation = None
+                            else:
+                                failed_observation = self.observation
+                            self.agent.after_action(failed_observation, execution_error=str(e),
+                                execution_seconds=time.monotonic() - execution_started)
+                        terminated = bool(self.agent.session.stop_reason) if hasattr(self.agent, 'session') else True
                         break
                     
-                    time.sleep(2)  # wait for the app to respond
-                    self.get_observation()
+                    if not hasattr(self.agent, 'after_action'):
+                        time.sleep(2)  # existing baseline settling behavior
+                    try:
+                        self.get_observation()
+                    except Exception as e:
+                        if hasattr(self.agent, 'after_action'):
+                            self.agent.after_action(None, execution_error=f"State read failed: {e}")
+                        raise
+                    if hasattr(self.agent, 'after_action'):
+                        self.agent.after_action(self.observation,
+                            execution_seconds=time.monotonic() - execution_started)
 
+        except KeyboardInterrupt:
+            if hasattr(self.agent, 'session'):
+                self.agent.session.stop_reason = 'interrupted'
+            raise
+        except Exception as exc:
+            if hasattr(self.agent, 'session'):
+                from dual_agent_explore.models import BudgetExhausted
+                self.agent.session.stop_reason = 'budget_exhausted' if isinstance(exc, BudgetExhausted) else 'error'
+                self.agent.session.errors.append({'stage': 'evaluation', 'error': str(exc)})
+            raise
         finally:
             try:
-                from android_world.env import adb_utils
-                adb_utils.close_recents(self.app_env_manager.controller)
-            except Exception:
-                pass
-            try:
-                home_action = JSONAction(action_type='navigate_home')
-                self.app_env_manager.execute_adb_action(home_action, self.observation)
-            except Exception:
-                pass
-            self.save_trace()
-            self.app_env_manager.close()
+                # Final detection precedes all device cleanup, even on failure.
+                if hasattr(self.agent, 'finalize'):
+                    self.agent.finalize()
+            finally:
+                try:
+                    from android_world.env import adb_utils
+                    adb_utils.close_recents(self.app_env_manager.controller)
+                except Exception:
+                    pass
+                try:
+                    home_action = JSONAction(action_type='navigate_home')
+                    self.app_env_manager.execute_adb_action(home_action, self.observation)
+                except Exception:
+                    pass
+                try:
+                    self.save_trace()
+                finally:
+                    self.app_env_manager.close()

@@ -23,7 +23,7 @@ def validate_request(data: Dict) -> bool:
 def setup_logging_directory(task_id: str) -> str:
     """Set up logging directory for the current request."""
     timestamp = datetime.now().strftime("%m%d-%H-%M-%S")
-    log_dir = os.path.join("./logs", f"{task_id}_{timestamp}")
+    log_dir = os.path.join(os.environ.get("GUITESTBENCH_ARTIFACT_DIR", "./logs"), f"{task_id}_{timestamp}")
     # log_dir = os.path.join("./logs", f"{task_id}")
     os.makedirs(log_dir, exist_ok=True)
     return log_dir
@@ -92,6 +92,7 @@ def initialize_agent_components(config, trace_dir, api_keys):
 
 def save_screenshot(screenshot: str, save_screenshot_dir: str = "./cache") -> str:
     """Persist a base64-encoded screenshot to disk and return its path."""
+    save_screenshot_dir = os.environ.get("GUITESTBENCH_ARTIFACT_DIR", save_screenshot_dir)
     os.makedirs(save_screenshot_dir, exist_ok=True)
     utc_plus_8 = timezone(timedelta(hours=8))
     current_time = datetime.now(utc_plus_8).strftime("%Y%m%d_%H%M%S")

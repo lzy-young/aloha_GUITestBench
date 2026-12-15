@@ -30,7 +30,8 @@ def dump_dead_end(
     except Exception:
         h_now = "<hash-failed>"
 
-    dump_dir = output_dir / "dead_end_dumps"
+    import os
+    dump_dir = Path(os.environ.get("GUITESTBENCH_ARTIFACT_DIR", str(output_dir))) / "dead_end_dumps"
     dump_dir.mkdir(parents=True, exist_ok=True)
 
     _save_screenshot(env, dump_dir, ts)

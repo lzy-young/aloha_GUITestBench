@@ -373,6 +373,10 @@ class ExplorerAgent:
             system += "\n" + INTENT_RULES
         request = request_for(system, context, [observation.image], "decision", self.input_settings)
         supplied = json.loads(request.text)
+        if context.get("allow_new_targets"):
+            memory = supplied.get("task_memory") or {}
+            request.metadata.update(compact_facts_count=len(memory.get("facts", [])),
+                                    detail_record_count=len(memory.get("records", [])))
         if self.log_path:
             # Log the serialized request snapshot once, before any format retries.
             memory = supplied.get("task_memory")
@@ -391,11 +395,11 @@ class ExplorerAgent:
             value = self._validate_decision(value, observation, context.get("allow_new_targets", False))
             if self.task_settings.mode == "semantic" and context.get("allow_new_targets"):
                 memory = supplied.get("task_memory") or {}
-                task_ids = {item["id"] for item in memory.get("records", [])}
+                task_ids = {item["id"] for key in ("facts", "records") for item in memory.get(key, [])}
                 for item in value.get("new_targets", []):
                     validate_intent(item)
                     if any(ref not in task_ids for ref in item["test_intent"]["related_task_ids"]):
-                        raise ModelError("test_intent.related_task_ids must copy exact task_memory.records[*].id "
+                        raise ModelError("test_intent.related_task_ids must copy exact task_memory.facts[*].id or records[*].id "
                                          "execution IDs supplied in this request, or []; history step IDs, "
                                          "test_id and snapshot IDs are not task execution IDs")
             if self.input_settings.mode == "readable" and context.get("allow_new_targets"):

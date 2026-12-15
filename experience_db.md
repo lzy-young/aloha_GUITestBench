@@ -1,6 +1,8 @@
 
 # 📘 GUI Testing Agent - Experience Retrieval & System Design (Final Spec)
 
+> 历史经验检索设计（2026-10-10 标记）：本文中的旧任务生成及 Agent 划分不作为新链路要求。当前经验召回、场景总结和模型接入见 [人工验收指南](dual_agent_explore/FILES_AND_ACCEPTANCE_GUIDE.md) 与 [重构计划](docs/dual_agent_refactor_plan.md)。
+
 ---
 
 # 0. System Overview

@@ -13,13 +13,15 @@ def task_priority(graph, target, page, distances):
         (item for item in graph.targets.values() if item["attempts"]),
         key=lambda item: item.get("started_order", item["created_order"]), reverse=True)[:2]
     recent = [item["task_identity"]["business_key"] for item in recent_targets]
+    repeated = (len(recent) == 2 and recent[0] == recent[1] == business
+                and all(item["status"] == "completed" for item in recent_targets))
     intent = target.get("test_intent") or {}
     kind = intent.get("kind", "business")
     method = (target.get("test_design") or {}).get("method", "exploratory")
     kind_rank = 1 if kind == "entry" else 0
     method_rank = {"use_case": 0, "state_transition": 0, "decision_table": 0, "boundary_value": 0,
                    "equivalence_partitioning": 1, "error_guessing": 1}.get(method, 2)
-    return (kind_rank, attempts[business], method_rank, recent.count(business),
+    return (kind_rank, int(repeated), method_rank, attempts[business], recent.count(business),
             distances.get(target["page"], float("inf")), target["created_order"])
 
 
@@ -107,7 +109,8 @@ def generation_guidance(graph):
             "registered_businesses": len(businesses), "business_coverage": ordered[:16],
             "businesses_omitted": max(0, len(businesses) - 16),
             "recent_businesses": [t["task_identity"]["business_key"] for t in recent],
-            "priority_order": ["core business", "least attempted business",
+            "priority_order": ["core business", "switch after two completed tasks of one business",
+                               "test method", "least attempted business",
                                "avoid repeated business", "nearest entry"],
             "primary_methods": ["use_case", "exploratory"],
             "additional_methods": ["equivalence_partitioning", "boundary_value", "state_transition", "decision_table"],

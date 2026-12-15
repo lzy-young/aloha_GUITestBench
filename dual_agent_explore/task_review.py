@@ -26,7 +26,7 @@ INTENT_RULES = """Put test_intent INSIDE each element of new_targets, never at t
 "novelty_basis":"...", "related_task_ids":[]}}]}
 test_intent must contain feature, hypothesis, kind and novelty_basis strings and related_task_ids.
 kind is entry|business|negative|boundary|persistence|consistency.
-related_task_ids may contain ONLY exact task_memory.records[*].id values supplied in this request.
+related_task_ids may contain ONLY exact task_memory.facts[*].id or records[*].id values supplied in this request.
 These are execution IDs, NOT test_id, history step id, snapshot id, or candidate index.
 Copy the full ID string verbatim; use [] when no supplied task is relevant. Never invent an ID.
 Explain what observable question this test adds relative to registered work. Prefer business outcomes,

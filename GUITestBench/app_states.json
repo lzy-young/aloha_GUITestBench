@@ -38,27 +38,27 @@
     },
     "ankidroid-2_15": {
       "app_name": "ankidroid-2_15",
-      "is_installed": false,
-      "has_snapshot": false,
-      "is_configured": false
+      "is_installed": true,
+      "has_snapshot": true,
+      "is_configured": true
     },
     "ankidroid-2_14": {
       "app_name": "ankidroid-2_14",
-      "is_installed": true,
-      "has_snapshot": true,
-      "is_configured": true
-    },
-    "amaze-3_4_3": {
-      "app_name": "amaze-3_4_3",
       "is_installed": false,
       "has_snapshot": false,
       "is_configured": false
     },
-    "amaze-3_5_3": {
-      "app_name": "amaze-3_5_3",
+    "amaze-3_4_3": {
+      "app_name": "amaze-3_4_3",
       "is_installed": true,
       "has_snapshot": true,
       "is_configured": true
+    },
+    "amaze-3_5_3": {
+      "app_name": "amaze-3_5_3",
+      "is_installed": false,
+      "has_snapshot": false,
+      "is_configured": false
     },
     "catima": {
       "app_name": "catima",
@@ -99,7 +99,7 @@
   },
   "multi_version_current": {
     "opentracks": "opentracks-4_12-4",
-    "ankidroid": "ankidroid-2_14",
-    "amaze": "amaze-3_5_3"
+    "ankidroid": "ankidroid-2_15",
+    "amaze": "amaze-3_4_3"
   }
 }

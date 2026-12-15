@@ -34,9 +34,9 @@ Based on the project configuration, the following APK files should be placed in 
 
 #### AnkiDroid
 - `AnkiDroid-2.8.2.apk` (version 2.8.2)
-- `AnkiDroid-2.13.5-arm64-v8a.apk` (version 2.13.5)
-- `AnkiDroid-2.14.0-arm64-v8a.apk` (version 2.14.0)
-- `AnkiDroid-2.15alpha34-arm64-v8a.apk` (version 2.15)
+- `AnkiDroid-2.13.5-x86_64.apk` (version 2.13.5)
+- `AnkiDroid-2.14.0-x86_64.apk` (version 2.14.0)
+- `AnkiDroid-2.15alpha34-x86_64.apk` (version 2.15)
 
 ## Application Categories
 

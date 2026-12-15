@@ -89,6 +89,13 @@ class UITarsAgent:
             except requests.HTTPError:
                 payload.pop("response_format", None)
                 ui_tars_action = self._request_action_text(payload)
+            except requests.Timeout as exc:
+                # 单次超时不该让整个 method 中断, 降级为 WAIT 让外层继续下一步
+                if self.logger:
+                    self.logger.logger.warning(
+                        f"ui-tars request timeout after {self.timeout_sec}s: {exc}"
+                    )
+                return {"action": "WAIT", "value": None, "position": None}, False
             
             if self.logger:
                 self.logger.log_text(ui_tars_action, "actor_uitars_raw_response.log", logging_dir)
@@ -150,20 +157,17 @@ class UITarsAgent:
         except Exception:
             return False
 
-    def _request_action_text(self, payload: dict) -> str:
-        # 云端 API 模式: 用 OpenAI client
-        if self._openai_client is not None:
-            response = self._openai_client.chat.completions.create(
-                model=self.model_name,
-                messages=payload["messages"],
-                max_tokens=payload.get("max_tokens", 256),
-                temperature=payload.get("temperature", 0.0),
-                response_format=payload.get("response_format"),
-            )
-            content = response.choices[0].message.content
-            return (content or "").strip()
+    def _local_tars_base_url(self) -> str:
+        """UI-TARS 本地端点 (OpenAI 兼容, 需带 /v1)."""
+        base = (self.local_cua_model_url or "http://localhost:8000").rstrip("/")
+        if not base.lower().endswith("/v1"):
+            base = f"{base}/v1"
+        return base
 
-        # 本地 vllm 模式: 用 requests
+    def _request_action_text(self, payload: dict) -> str:
+        # 本地 UI-TARS 端点优先: 即使传了 OPENAI_API_KEY/_openai_client, 也不能
+        # 打到 OPENAI_BASE_URL (api.openai.com), 那边没有 UI-TARS-1.5-7B,
+        # 请求会一直挂起到客户端超时 → actor 报 "Request timed out."
         response = requests.post(
             self._chat_completion_url(),
             headers={"Content-Type": "application/json"},
@@ -171,12 +175,10 @@ class UITarsAgent:
             timeout=self.timeout_sec,
         )
         response.raise_for_status()
-
         response_json = response.json()
         choices = response_json.get("choices") or []
         if not choices:
             raise ValueError("ui-tars response has no choices")
-
         message = (choices[0] or {}).get("message") or {}
         content = message.get("content", "")
         if isinstance(content, str):
@@ -188,9 +190,8 @@ class UITarsAgent:
             )
         else:
             raw_content = str(content)
-
         return raw_content.strip()
-    
+
     @staticmethod
     def _get_prompt_grounding(instruction):
         """Format instruction for UI-TARS - include both observation context and action"""
@@ -243,7 +244,7 @@ def _scale_xy(coord, width: int, height: int) -> list[int]:
 
     # UI-TARS outputs normalized 0-1000 coordinates by default.
     if 0 <= x <= 1000 and 0 <= y <= 1000:
-        return [int(x), int(y)]
+        return [int(x)/1000*width, int(y)/1000*height]
     return [int(x), int(y)]
 
 

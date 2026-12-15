@@ -1,5 +1,7 @@
 # 自动探索框架总结与流程图（论文级）
 
+> 历史框架说明（2026-10-10 标记）：本文描述旧 BFS 探索实现，供对照与回退。新默认链路使用双 Agent 连续场景探索，启动与文件职责见 [使用说明](../dual_agent_explore/README.md) 和 [人工验收指南](../dual_agent_explore/FILES_AND_ACCEPTANCE_GUIDE.md)，设计要求见 [重构计划](dual_agent_refactor_plan.md)。
+
 > 对应代码：`auto_explore_v1/`（核心 `core.py`），配套设计文档 `design.md`、`proposal.md`、`experience_manager.md`、`experience_db.md`。
 
 ---

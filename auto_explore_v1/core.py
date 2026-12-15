@@ -139,6 +139,8 @@ class AutoExplorerV1(EnqueueMixin):
 
         # 初始 state 入队
         try:
+            if self._is_out_of_app():
+                self._reopen_target_app()
             state = self._env.get_state(wait_to_stabilize=True)
             h = self._compute_hash(state)
             self._enqueue_if_new(h, state, chain=[])
@@ -215,6 +217,12 @@ class AutoExplorerV1(EnqueueMixin):
         """
         # 第一次进来: 生成 test_tasks + 重放还原
         if h not in self._test_methods:
+            # The current screen may belong to the preceding task (or another
+            # app). Restore this queued state before observing/generating tasks.
+            if not self._replay_to_target(h, self._current_chain):
+                self._mark_state_tested(h)
+                print(f"  ⚠️ replay 失败, 不为错误页面生成任务: {h[:8]}")
+                return
             # 取当前 state (从 env 拿, _current_hash 出队时刚设过)
             try:
                 state = self._env.get_state(wait_to_stabilize=True)
@@ -293,20 +301,6 @@ class AutoExplorerV1(EnqueueMixin):
                 # 无 TaskGenerator: 兜底空 (不测)
                 self._test_methods[h] = []
 
-            # 还原到 h (第一次必做, 之后每轮开头也做)
-            if not self._replay_to_target(h, self._current_chain):
-                skipped = list(self._test_methods[h])
-                self._replay_failures[h].extend(skipped)
-                self._test_methods[h].clear()
-                self._replay_failure_log.append({
-                    "hash": h,
-                    "chain_length": len(self._current_chain),
-                    "skipped_methods": skipped,
-                })
-                self._mark_state_tested(h)
-                print(f"  ⚠️ replay 失败, hash={h[:8]} 标 tested 退出")
-                return
-
         chain = list(self._current_chain or [])
         total = len(self._test_methods[h]) + len(self._tested_methods[h]) + len(self._replay_failures.get(h, []))
 
@@ -343,10 +337,12 @@ class AutoExplorerV1(EnqueueMixin):
             if result == "skip":
                 continue
 
-            # 跳出 app → pop 掉当前 task, 回到 while 开头走 _replay_to_target 还原
+            # Remove only this task and immediately reopen the target, even
+            # when this was the state's last task. The next task replays to h.
             if result == "out_of_app":
                 self._test_methods[h].pop(0)
                 self._replay_failures.setdefault(h, []).append(item)
+                self._reopen_target_app()
                 print(f"  🚫 跳出 app, 终止当前 task, 还原后继续测下一个 (待测={len(self._test_methods[h])})")
                 continue
 
@@ -454,6 +450,9 @@ class AutoExplorerV1(EnqueueMixin):
         prev_action = None
 
         for sub_step in range(self._llm_sub_step_cap):
+            if self._is_out_of_app(post_state):
+                result = "out_of_app"
+                break
             # 全局 cap 检查
             if (self._llm_global_action_cap
                     and self._llm_action_count >= self._llm_global_action_cap):
@@ -494,6 +493,11 @@ class AutoExplorerV1(EnqueueMixin):
                         print(f"  ⚠️ LLM 调用失败 ({self._llm_retry + 1} 次均失败): {e}")
                         action = None
 
+            # An intent may finish opening another app while the LLM runs.
+            if self._is_out_of_app(post_state):
+                result = "out_of_app"
+                break
+
             # stop / NOOP → LLM 报测完
             if action is None or _is_stop_action(action):
                 print(f"  🤖 LLM 报 stop, task '{method}' 测完")
@@ -520,23 +524,14 @@ class AutoExplorerV1(EnqueueMixin):
                 post_state = self._env.get_state(wait_to_stabilize=True)
             except Exception as e:
                 print(f"  ⚠️ 获取 state 失败: {e}")
+                if self._is_out_of_app():
+                    result = "out_of_app"
                 break
             actions.append(dict(action))
 
             # 检查是否跳出目标 app (跳到系统设置/其他 app 等)
-            try:
-                out_of_app = self._is_out_of_app(post_state)
-            except Exception as e:
-                print(f"  ⚠️ _is_out_of_app 异常: {e}")
-                out_of_app = False
-            if out_of_app:
+            if self._is_out_of_app(post_state):
                 print(f"  🚫 跳出目标 app ({self._app_name}), 强制终止 task (不存经验)")
-                print(f"     state.app_name={getattr(post_state, 'app_name', 'N/A')}")
-                self._llm_bug_log.append({
-                    "source": "AppBoundary",
-                    "text": f"Task navigated outside {self._app_name}",
-                    "ts": datetime.datetime.now().strftime("%Y%m%d_%H%M%S"),
-                })
                 result = "out_of_app"  # 特殊标记, 不存 trace
                 break
 
@@ -584,38 +579,18 @@ class AutoExplorerV1(EnqueueMixin):
         except Exception:
             pass
 
-    def _is_out_of_app(self, state) -> bool:
-        """检查当前 state 是否仍在目标 app 内.
+    def _is_out_of_app(self, state=None) -> bool:
+        """Use live foreground identity, never the task's cached app name."""
+        from .app_boundary import is_out_of_app
+        return is_out_of_app(self._app_name, self._adb_path, self._console_port)
 
-        复用 android_world 的 adb_utils.get_current_activity,
-        比手动 dumpsys 解析更稳定.
-        """
-        # 1. 优先用 state 自带的 app_name (如果存在)
-        state_app = getattr(state, "app_name", None)
-        if state_app:
-            return state_app != self._app_name
-
-        # 2. 用 adb dumpsys 直接查前台 activity (比 adb_utils 更可靠)
-        try:
-            import subprocess
-            result = subprocess.run(
-                [self._adb_path, "shell", "dumpsys", "activity", "activities"],
-                capture_output=True, text=True, timeout=5,
-            )
-            output = result.stdout
-            # 找 "topResumedActivity" 或 "mResumedActivity" 行
-            for line in output.splitlines():
-                if "topResumedActivity" in line or "mResumedActivity" in line:
-                    # 提取包名: ... u0 com.xxx.yyy/...
-                    from GUITestBench.constant import APP2PACKAGE
-                    target_pkg = APP2PACKAGE.get(self._app_name, self._app_name)
-                    out = target_pkg not in line
-                    if out:
-                        print(f"     🔍 _is_out_of_app: target={target_pkg} not in focus → True")
-                    return out
-        except Exception as e:
-            print(f"     ⚠️ _is_out_of_app 异常: {e}")
-        return False
+    def _reopen_target_app(self) -> None:
+        from .replay import _launch_app_after_restore
+        if not _launch_app_after_restore(self._env, self._app_name):
+            raise RuntimeError(f"重新打开 {self._app_name} 失败")
+        time.sleep(2)
+        if self._is_out_of_app():
+            raise RuntimeError(f"重新打开后仍不在 {self._app_name} 内")
 
     def _get_candidates_text(self, state) -> str:
         """生成 candidates 的文本表示, 喂给 TaskGenerator."""
@@ -659,6 +634,8 @@ class AutoExplorerV1(EnqueueMixin):
         trace_dir.mkdir(parents=True, exist_ok=True)
         ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         file = trace_dir / f"trace_{h[:8]}_{ts}.json"
+        from apk_lifecycle import register_trace
+        register_trace(file)
         metadata = {
             "hash": h,
             "method": method,
@@ -743,6 +720,8 @@ class AutoExplorerV1(EnqueueMixin):
             print(f"    {status} {h[:8]}... tested={len(done)}/{total}  chain={chain_len}  done={done_names}")
 
         out_file = self._output_dir / f"{self._app_name}_v1_result.json"
+        from apk_lifecycle import register_trace
+        register_trace(out_file)
         with open(out_file, "w", encoding="utf-8") as f:
             json.dump(result, f, ensure_ascii=False, indent=2)
         print(f"\n  结果保存到: {out_file}")

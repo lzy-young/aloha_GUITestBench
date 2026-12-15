@@ -475,7 +475,6 @@ class RuleObserver:
             temperature=0,
             api_keys=self.api_keys,
             response_format={"type": "json_object"},
-            use_thinking=True,
         )
         self.logger.log_text(response, "rule_observer_reflection_response.log", logging_dir)
         try:

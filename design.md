@@ -1,5 +1,7 @@
 # GUI Testing 探索阶段设计文档（最终版）
 
+> 历史设计（2026-10-10 标记）：本文描述保留的旧 `auto_explore_v1/`，其中 BFS、任务间强制恢复和旧 Planner／Actor 不属于新链路。当前实现以 [双 Agent 使用说明](dual_agent_explore/README.md) 和 [重构计划](docs/dual_agent_refactor_plan.md) 为准。
+
 > 配套 `proposal.md` 使用。聚焦 exploration 阶段的工程实现细节。
 > 核心方案：**测试任务 BFS + 强制回退续测 + 元组去重 (page_hash, task_history)**。
 

@@ -1,5 +1,7 @@
 # Human Demonstration Guided GUI Testing
 
+> 历史研究方案（2026-10-10 标记）：本文用于追溯原探索与经验方案，不作为当前启动说明。当前双 Agent 实现和保留能力见 [使用说明](dual_agent_explore/README.md) 与 [重构计划](docs/dual_agent_refactor_plan.md)。
+
 ## 1. Problem Re-definition
 
 ### Initial Idea

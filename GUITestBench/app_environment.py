@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Optional, Dict, Any
 from GUITestBench.mobile_env import MobileBaseEnv
 from GUITestBench.app_registry import AppType, registry
+from android_world.env import adb_utils
 from android_world.env.actuation import execute_adb_action
 
 
@@ -94,9 +95,15 @@ class AppEnvironmentManager(MobileBaseEnv):
         self,
         app_name: str,
         db_data: Any = None,
-        force_reinstall: bool = False
+        force_reinstall: bool = False,
+        clean_start: bool = True
     ) -> bool:
-        
+        """Prepare an experiment from reset data and configured presets.
+
+        Broccoli resets business rows while preserving its schema and settings.
+        Snapshot reuse is an explicit legacy opt-out, never the run default.
+        This method is called before exploration, not between scenario goals.
+        """
         app_info = self.registry.get_app(app_name)
         if not app_info:
             print(f"❌ Unknown app: {app_name}")
@@ -106,6 +113,20 @@ class AppEnvironmentManager(MobileBaseEnv):
         print(f"📱 Preparing environment for: {app_name}")
         print(f"   Type: {app_info.app_type.value}")
         print(f"{'='*50}")
+
+        # An experiment must not trust a snapshot made by an earlier run.
+        # Explicit snapshot restoration remains available for legacy callers.
+        if clean_start:
+            self._update_app_state(app_name, has_snapshot=False, is_configured=False)
+            if app_info.app_type == AppType.MULTI_VERSION:
+                previous = self._current_multi_version_apps.get(app_info.base_name)
+                if previous and previous != app_name and not self._cleanup_multi_version_app(previous):
+                    return False
+            success = self._full_install_and_setup(app_name, db_data, reset_data=True)
+            if success and app_info.app_type == AppType.MULTI_VERSION:
+                self._current_multi_version_apps[app_info.base_name] = app_name
+                self._save_states()
+            return success
         
         if app_info.app_type == AppType.SINGLE_VERSION:
             return self._prepare_single_version_app(app_name, db_data, force_reinstall)
@@ -175,10 +196,12 @@ class AppEnvironmentManager(MobileBaseEnv):
             return False
         
         
-        self.clear_snapshot(app_name)
+        if not self.clear_snapshot(app_name):
+            return False
         
         
-        self.uninstall_app(app_name)
+        if not self.uninstall_app(app_name):
+            return False
         
         
         self._update_app_state(
@@ -193,7 +216,8 @@ class AppEnvironmentManager(MobileBaseEnv):
     def _full_install_and_setup(
         self,
         app_name: str,
-        db_data: Any = None
+        db_data: Any = None,
+        reset_data: bool = False
     ) -> bool:
         
         print(f"\n🔧 Starting full installation for {app_name}...")
@@ -205,27 +229,62 @@ class AppEnvironmentManager(MobileBaseEnv):
         if not self.install_app(app_name):
             print(f"❌ Installation failed")
             return False
+
+        if reset_data:
+            try:
+                controller = self._get_controller()
+                adb_utils.check_ok(adb_utils.issue_generic_request(
+                    ['shell', 'am', 'force-stop', app_info.package_name], controller),
+                    f"Failed to stop {app_name} before clearing data")
+                # Broccoli's preset transaction clears rows without deleting its
+                # Room database, indexes, triggers or application settings.
+                if app_name.lower() != 'broccoli':
+                    response = adb_utils.issue_generic_request(
+                        ['shell', 'pm', 'clear', app_info.package_name], controller)
+                    adb_utils.check_ok(response, f"Failed to clear {app_name} data")
+                    if response.generic.output.decode('utf-8').strip() != 'Success':
+                        raise RuntimeError(f"Package manager did not confirm clearing {app_name} data")
+            except Exception as exc:
+                print(f"❌ Clean initialization failed: {exc}")
+                return False
         
         
         print(f"\n[2/5] Opening app...")
         try:
             self.open_app(app_name)
         except Exception as e:
-            print(f"⚠️ Failed to open app: {e}")
+            print(f"❌ Failed to open app: {e}")
+            return False
         
         
         print(f"\n[3/5] Handling permissions...")
         if app_info.requires_permission:
-            self.request_permission(app_name)
+            if not self.request_permission(app_name):
+                print(f"❌ Permission setup failed for {app_name}")
+                return False
         
         
         print(f"\n[4/5] Setting up database...")
-        if app_info.requires_database and db_data is not None:
-            self.setup_precondition(app_name, db_data)
+        if app_info.requires_database and (db_data is not None or
+                                          (reset_data and app_name.lower() == 'broccoli')):
+            if not self.setup_precondition(app_name, db_data):
+                print(f"❌ Preset data setup failed for {app_name}")
+                return False
         
         
         print(f"\n[5/5] Creating snapshot...")
+        # Stop the process before copying SQLite files, including WAL/SHM.
+        try:
+            adb_utils.check_ok(adb_utils.issue_generic_request(
+                ['shell', 'am', 'force-stop', app_info.package_name], self._get_controller()),
+                f"Failed to stop {app_name} before saving the initial baseline")
+        except Exception as exc:
+            print(f"❌ Baseline preparation failed: {exc}")
+            return False
         snapshot_success = self.save_snapshot(app_name)
+        if not snapshot_success:
+            print(f"❌ Failed to save the clean baseline for {app_name}")
+            return False
         
         
         self._update_app_state(
@@ -315,9 +374,18 @@ class AppEnvironmentManager(MobileBaseEnv):
         print(f"{'='*60}\n")
 
     def execute_adb_action(self, action, observation):
-        execute_adb_action(
-            action=action, 
-            screen_elements=[e.ui_element for e in observation.text_desc], 
-            screen_size=self._get_params().logical_screen_size,
-            env=self._get_controller()
-        )
+        controller = self._get_controller()
+        previous = getattr(controller, '_raise_execution_errors', False)
+        # SimpleAdbEnv otherwise returns a protobuf failure that actuation only logs.
+        if hasattr(controller, '_exec'):
+            controller._raise_execution_errors = True
+        try:
+            execute_adb_action(
+                action=action,
+                screen_elements=[e.ui_element for e in observation.text_desc],
+                screen_size=self._get_params().logical_screen_size,
+                env=controller
+            )
+        finally:
+            if hasattr(controller, '_exec'):
+                controller._raise_execution_errors = previous

@@ -20,9 +20,10 @@ from android_world.env import adb_utils
 from .actions import execute_action
 from .chain import Chain
 from .filter import candidates
+from .app_boundary import is_out_of_app
 
 
-def _launch_app_after_restore(env: Any, app_name: str) -> None:
+def _launch_app_after_restore(env: Any, app_name: str) -> bool:
     """snapshot 还原后显式启动 app.
 
     restore_snapshot 只做 "close_app + 覆盖 /data/data 目录",
@@ -34,21 +35,32 @@ def _launch_app_after_restore(env: Any, app_name: str) -> None:
         app_name: app 逻辑名 (如 "broccoli"), 会查 ACTIVITY_MAP 拿 activity
     """
     try:
-        activity = adb_utils.get_adb_activity(app_name)
+        from GUITestBench.constant import ACTIVITY_MAP
+        activity = ACTIVITY_MAP.get(app_name) or adb_utils.get_adb_activity(app_name)
+        if not activity:
+            raise ValueError(f"No launch activity for {app_name}")
     except Exception as e:
         print(f"    ⚠️ 找不到 {app_name} 的 activity: {e}")
-        return
+        return False
     controller = (
         getattr(env, "env", None)
         or getattr(env, "controller", None)
         or env
     )
     try:
-        adb_utils.issue_generic_request(
-            ["shell", "am", "start", "-n", activity], controller
+        response = adb_utils.issue_generic_request(
+            # NEW_TASK | CLEAR_TASK removes external activities (e.g. a file
+            # picker) left on top of the app's previous task.
+            ["shell", "am", "start", "-W", "-f", "0x10008000", "-n", activity], controller
         )
+        from android_env.proto import adb_pb2
+        output = response.generic.output.decode("utf-8", errors="replace")
+        if response.status != adb_pb2.AdbResponse.Status.OK or "Error:" in output:
+            raise RuntimeError(output or str(response.error_message))
+        return True
     except Exception as e:
         print(f"    ⚠️ am start 失败 ({app_name}): {e}")
+        return False
 
 
 def _find_element_by_label(state: Any, label: str, prefer_class: str = None):
@@ -162,14 +174,18 @@ def replay_chain_to_state(env: Any, app_name: str, adb_path: str,
         if not launch_app(env, app_name, console_port, adb_path):
             print(f"    ⚠️ 重启 app 失败")
             return False
-    else:
-        # restore_snapshot 只恢复数据, 不启动 app, 需要手动 am start
-        _launch_app_after_restore(env, app_name)
+    # Both restore and prepare_environment can leave an external activity on
+    # top. Explicitly launch a clean task in either case.
+    if not _launch_app_after_restore(env, app_name):
+        return False
     time.sleep(2.0)  # snapshot 还原 + 冷启动等稳
 
     # 2. 走 chain
     for i, step in enumerate(chain, 1):
         state = env.get_state(wait_to_stabilize=False)
+        if is_out_of_app(app_name, adb_path, console_port):
+            print("    ⚠️ replay 跳出目标 app, 停止重放")
+            return False
         if not _replay_step(env, step, state):
             print(f"    ⚠️ chain 第 {i} 步失败: {step}")
             return False
@@ -178,6 +194,9 @@ def replay_chain_to_state(env: Any, app_name: str, adb_path: str,
     # 3. 验证 hash
     time.sleep(0.5)
     final_state = env.get_state(wait_to_stabilize=True)
+    if is_out_of_app(app_name, adb_path, console_port):
+        print("    ⚠️ replay 结束时不在目标 app 内")
+        return False
     final_h = compute_hash(final_state)
     if final_h != target_h:
         print(f"    ⚠️ chain 走完 hash 不匹配: 目标 {target_h[:8]} vs 实际 {final_h[:8]}")

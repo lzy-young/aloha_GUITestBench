@@ -217,6 +217,8 @@ def save_state_pixels(state: Any, dir: str = None) -> str:
     """
     if dir is None:
         dir = tempfile.gettempdir()
+    if os.environ.get("GUITESTBENCH_ARTIFACT_DIR"):
+        dir = os.path.join(os.environ["GUITESTBENCH_ARTIFACT_DIR"], "screenshots")
     os.makedirs(dir, exist_ok=True)
 
     pixels = getattr(state, "pixels", None)

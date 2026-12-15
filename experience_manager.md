@@ -1,5 +1,7 @@
 # 4. Experience Insertion Workflow
 
+> 历史经验入库设计（2026-10-10 标记）：当前实现改为场景结束后通过 Explorer 模型总结，由 `memory.py` 入库，不新增总结 Agent。实际文件职责和验收步骤见 [人工验收指南](dual_agent_explore/FILES_AND_ACCEPTANCE_GUIDE.md)，能力要求见 [重构计划](docs/dual_agent_refactor_plan.md)。
+
 When a new experience is generated:
 
 ```text

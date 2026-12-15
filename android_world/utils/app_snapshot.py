@@ -14,7 +14,6 @@
 
 """Utils for handling snapshots for apps."""
 
-from absl import logging
 from android_env import env_interface
 from android_world.env import adb_utils
 from android_world.env import device_constants
@@ -65,13 +64,7 @@ def save_snapshot(app_name: str, env: env_interface.AndroidEnvInterface):
     RuntimeError: on failed or incomplete snapshot.
   """
   snapshot_path = _snapshot_path(app_name)
-  try:
-    file_utils.clear_directory(snapshot_path, env)
-  except RuntimeError:
-    logging.warn(
-        "Continuing to save %s snapshot after failing to clear prior snapshot.",
-        app_name,
-    )
+  file_utils.clear_directory(snapshot_path, env)
 
   file_utils.copy_dir(_app_data_path(app_name), snapshot_path, env)
 
@@ -95,14 +88,7 @@ def restore_snapshot(app_name: str, env: env_interface.AndroidEnvInterface):
     raise RuntimeError(f"Snapshot not found in {snapshot_path}.")
 
   app_data_path = _app_data_path(app_name)
-  try:
-    file_utils.clear_directory(app_data_path, env)
-  except RuntimeError:
-    logging.warn(
-        "Continuing to restore %s snapshot after failing to clear application"
-        " data.",
-        app_name,
-    )
+  file_utils.clear_directory(app_data_path, env)
 
   file_utils.copy_dir(snapshot_path, app_data_path, env)
 

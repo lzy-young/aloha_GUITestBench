@@ -6,6 +6,7 @@ import time
 import uuid
 import random
 import subprocess
+import shlex
 
 from android_world.env import adb_utils
 from android_world.utils import file_utils
@@ -144,7 +145,10 @@ class AppInstallerMixin:
         
         try:
             
-            adb_utils.install_apk(apk_path, self._controller)
+            response = adb_utils.issue_generic_request(['install', '-r', apk_path], self._controller, timeout_sec=30)
+            adb_utils.check_ok(response, f"Failed to install {app_name}")
+            if 'Success' not in response.generic.output.decode('utf-8'):
+                raise RuntimeError(f"APK installation was not confirmed for {app_name}")
             print(f"✅ {app_name} installed successfully")
             return True
         except Exception as e:
@@ -330,48 +334,66 @@ class DatabaseHandlerMixin:
         self._env = env
 
     
-    def create_broccoli_database(self, app_name="broccoli", recipes_data=[]) -> bool:
-
+    def create_broccoli_database(self, app_name="broccoli", recipes_data=None) -> bool:
         db_path = DB_PATH.get(app_name.lower(), '')
-        
+        recipes_data = [] if recipes_data is None else recipes_data
         try:
-            clear_cmd = f"sqlite3 {db_path} \"DELETE FROM recipes; VACUUM;\""
-            adb_utils.issue_generic_request(["shell", clear_cmd], self._env.controller)
-            print("✅ Clear the existing recipes")
-            
-            # Adding new recipes
-            for recipe_data in recipes_data:
-                title       = recipe_data.get('title', 'Untitled Recipe').replace("'", "''")
-                description = recipe_data.get('description', '').replace("'", "''")
-                servings    = recipe_data.get('servings', '').replace("'", "''")
-                prep_time   = recipe_data.get('preparationTime', '').replace("'", "''")
-                source      = recipe_data.get('source', '').replace("'", "''")
-                ingredients = recipe_data.get('ingredients', '').replace("'", "''")
-                directions  = recipe_data.get('directions', '').replace("'", "''")
-                favorite    = recipe_data.get('favorite', 0)
-                image_name  = recipe_data.get('imageName', '').replace("'", "''")
-                
-                try:
-                    insert_sql = (
-                        f"INSERT INTO recipes (title, description, servings, preparationTime, source, ingredients, directions, favorite, imageName) "
-                        f"VALUES ('{title}', '{description}', '{servings}', '{prep_time}', '{source}', '{ingredients}', '{directions}', {favorite}, '{image_name}');"
-                    )
-                    sql_cmd = f"sqlite3 {db_path} \"{insert_sql}\""
-                    adb_utils.issue_generic_request(["shell", sql_cmd], self._env.controller)
-                except:
-                    basic_insert_sql = (
-                        f"INSERT INTO recipes (title, directions, favorite) "
-                        f"VALUES ('{title}', '{directions}', {favorite});"
-                    )
-                    sql_cmd = f"sqlite3 {db_path} \"{basic_insert_sql}\""
-                    adb_utils.issue_generic_request(["shell", sql_cmd], self._env.controller)
-                
-            print(f"✅ Successfully added {len(recipes_data)} recipes")
+            def execute(sql):
+                command = f"sqlite3 -bail {shlex.quote(db_path)} {shlex.quote(sql)}"
+                response = adb_utils.issue_generic_request(["shell", command], self._env.controller)
+                detail = response.error_message or response.generic.output.decode('utf-8', errors='replace')
+                adb_utils.check_ok(response, f"Broccoli preset SQL failed: {detail}")
+                return response.generic.output.decode('utf-8').strip()
 
+            columns = (('title', 'title', 'Untitled Recipe'), ('description', 'description', ''),
+                       ('servings', 'servings', ''), ('preparationTime', 'preparationTime', ''),
+                       ('source', 'source', ''), ('ingredients', 'ingredients', ''),
+                       ('directions', 'directions', ''), ('favorite', 'favorite', 0), ('imageName', 'imageName', ''))
+            # A new installation may still be creating its Room database.
+            # Never synthesize a partial schema or remove database files.
+            tables = set()
+            for attempt in range(21):
+                tables = set(execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
+                    "('recipes', 'categories', 'recipes_with_categories');").splitlines())
+                if 'recipes' in tables:
+                    break
+                if attempt == 20:
+                    raise RuntimeError(f"Broccoli recipes table is not ready in {db_path} after 10 seconds")
+                time.sleep(0.5)
+
+            # Stop Room before editing its data. Its existing FTS triggers keep
+            # the search index synchronized with the recipe deletes/inserts.
+            adb_utils.check_ok(adb_utils.issue_generic_request(
+                ['shell', 'am', 'force-stop', APP2PACKAGE[app_name.lower()]], self._env.controller),
+                "Failed to stop Broccoli before resetting recipe data")
+            statements = ['BEGIN IMMEDIATE;']
+            for table in ('recipes_with_categories', 'recipes', 'categories'):
+                if table in tables:
+                    statements.append(f'DELETE FROM {table};')
+            for recipe in recipes_data:
+                values = []
+                for column, key, default in columns:
+                    value = recipe.get(key, default)
+                    if column == 'favorite':
+                        if value not in (0, 1):
+                            raise ValueError("Recipe favorite must be 0 or 1")
+                        values.append(str(int(value)))
+                    else:
+                        values.append("'" + str(value).replace("'", "''") + "'")
+                statements.append(f"INSERT INTO recipes ({', '.join(c[0] for c in columns)}) "
+                                  f"VALUES ({', '.join(values)});")
+            statements.append('COMMIT;')
+            execute('\n'.join(statements))
+            actual = execute("SELECT 'title:' || hex(title) FROM recipes ORDER BY hex(title);").splitlines()
+            expected = sorted('title:' + str(recipe.get('title', 'Untitled Recipe')).encode('utf-8').hex().upper()
+                              for recipe in recipes_data)
+            if actual != expected:
+                raise RuntimeError("Broccoli preset verification failed: saved recipes differ from the configured baseline")
+            print(f"✅ Verified {len(recipes_data)} preset recipes")
             return True
-
-        except Exception as e:
-            print(f"❌ Failed to create {app_name} recipes and snapshot: {e}")
+        except Exception as exc:
+            print(f"❌ Failed to prepare {app_name} recipes: {exc}")
             return False
     
     
@@ -913,7 +935,7 @@ class MobileBaseEnv(BaseEnviron):
             return False
         return self.installer.uninstall_app(package_name)
     
-    def open_app(self, app_name: str) -> None:
+    def open_app(self, app_name: str, *, clear_task: bool = False) -> None:
         print(f"\n🚀 Opening {app_name}...")
         
         activity = ACTIVITY_MAP.get(app_name)
@@ -927,15 +949,27 @@ class MobileBaseEnv(BaseEnviron):
         subprocess.run(
             [adb_path_expanded, "-s", emulator_id, "root"], 
             check=False,
-            capture_output=True
+            capture_output=True,
+            timeout=10
         )
         
         
-        subprocess.run(
-            [adb_path_expanded, "-s", emulator_id, "shell", "am", "start", "-n", activity],
-            check=False,
-            capture_output=True
+        launch_args = [adb_path_expanded, "-s", emulator_id, "shell", "am", "start"]
+        if clear_task:
+            # NEW_TASK | CLEAR_TASK rebuilds only the activity stack. An Android
+            # chooser can otherwise remain above the app after a plain launch.
+            # This does not clear application data or restore a database snapshot.
+            launch_args.extend(["-f", "0x10008000"])
+        launch_args.extend(["-n", activity])
+        launch = subprocess.run(
+            launch_args,
+            check=True,
+            capture_output=True,
+            timeout=30
         )
+        launch_output = (launch.stdout + launch.stderr).decode('utf-8', errors='replace')
+        if 'Error:' in launch_output or 'Error type' in launch_output:
+            raise RuntimeError(f"Application launch failed: {launch_output}")
         
         time.sleep(2)
         print(f"✅ {app_name} opened")
@@ -962,4 +996,3 @@ class MobileBaseEnv(BaseEnviron):
     
     def get_params(self) -> EnvParams:
         return self._get_params()
-    
